@@ -35,6 +35,10 @@ export interface EntryRow {
   breakMinutes: number | null
   lunchBreakMinutes: number | null
   afternoonBreakMinutes: number | null
+  /** HR/Admin only, filled in by the report page: manually entered TA / accommodation (Rs), carried on the
+   *  faculty's first shown entry of that day so it is never counted twice. */
+  ta?: number
+  accommodation?: number
 }
 
 export interface NoClassRow {
@@ -107,4 +111,29 @@ export function updateNoClass(id: string, reason: string, token: string): Promis
 
 export function removeNoClass(id: string, token: string): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>(`/academics/no-class?id=${id}`, { method: 'DELETE', token })
+}
+
+/** TA / accommodation HR or Admin entered for a faculty on a day (Rs). */
+export interface AllowanceRow {
+  _id: string
+  facultyId: string
+  facultyName: string
+  facultyType: string
+  /** YYYY-MM-DD */
+  date: string
+  ta: number
+  accommodation: number
+  note: string
+}
+
+export function listAllowances(from: string, to: string, token: string): Promise<AllowanceRow[]> {
+  return apiFetch<AllowanceRow[]>(`/hr/reports/allowances?from=${from}&to=${to}`, { token })
+}
+
+/** Sets (replaces) the amounts for a faculty on a day; both 0 removes the entry. */
+export function saveAllowance(
+  data: { facultyId: string; date: string; ta: number; accommodation: number; note?: string },
+  token: string,
+): Promise<{ ok: true; removed: boolean }> {
+  return apiFetch<{ ok: true; removed: boolean }>('/hr/reports/allowances', { method: 'PUT', body: data, token })
 }

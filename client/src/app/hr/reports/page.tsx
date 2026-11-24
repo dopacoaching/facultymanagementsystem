@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useAppSelector } from '@/store/hooks'
 import { remove as removeSession } from '@/services/session.service'
 import { EditEntryDialog } from '@/components/hr/reports/EditEntryDialog'
-import { getEntriesReport, removeNoClass, type EntriesReport, type EntryRow, type NoClassRow } from '@/services/entries.service'
+import { getEntriesReport, listAllowances, removeNoClass, saveAllowance, type AllowanceRow, type EntriesReport, type EntryRow, type NoClassRow } from '@/services/entries.service'
+import { AllowanceDialog, type AllowanceDraft } from '@/components/hr/reports/AllowanceDialog'
 import { EditNoClassDialog } from '@/components/hr/reports/EditNoClassDialog'
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
@@ -77,6 +78,26 @@ const notJoint = (rows: EntryRow[]) => rows.filter((r) => !r.isJoint)
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
+/** Manually entered TA + accommodation (Rs) carried by these rows. */
+const sumAllow = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0) + (r.accommodation ?? 0), 0)
+const sumTa = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0), 0)
+const sumAcc = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.accommodation ?? 0), 0)
+
+/** Puts each faculty-day's TA/accommodation on that faculty's first shown entry of the day, so
+ *  it is counted once however many entries (or campuses) the day has. Rows must be in date order. */
+function attachAllowances(rows: EntryRow[], allowances: AllowanceRow[]): EntryRow[] {
+  if (allowances.length === 0) return rows
+  const byKey = new Map(allowances.map((a) => [`${a.facultyId}|${a.date}`, a]))
+  const used = new Set<string>()
+  return rows.map((r) => {
+    const k = `${r.facultyId}|${r.date}`
+    const a = byKey.get(k)
+    if (!a || used.has(k)) return r
+    used.add(k)
+    return { ...r, ta: a.ta, accommodation: a.accommodation }
+  })
+}
+
 /** Running total of hours per faculty, in date order. Keyed by entry id. */
 const byEntryOrder = (a: EntryRow, b: EntryRow) =>
   a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime) || a._id.localeCompare(b._id)
@@ -93,7 +114,7 @@ function cumulativeHours(rows: EntryRow[]): Map<string, number> {
   return out
 }
 
-function EntryTable({ rows, hideCols, showBatch, showPay, onDelete, onEdit, totals }: { rows: EntryRow[]; hideCols?: ('campus' | 'faculty' | 'subject')[]; showBatch: boolean; showPay: boolean; onDelete?: (r: EntryRow) => void; onEdit?: (r: EntryRow) => void; totals: Map<string, number> }) {
+function EntryTable({ rows, hideCols, showBatch, showPay, showAllow, onDelete, onEdit, totals }: { rows: EntryRow[]; hideCols?: ('campus' | 'faculty' | 'subject')[]; showBatch: boolean; showPay: boolean; showAllow: boolean; onDelete?: (r: EntryRow) => void; onEdit?: (r: EntryRow) => void; totals: Map<string, number> }) {
   const showCampus = !hideCols?.includes('campus')
   const showFaculty = !hideCols?.includes('faculty')
   const showSubject = !hideCols?.includes('subject')
@@ -116,6 +137,8 @@ function EntryTable({ rows, hideCols, showBatch, showPay, onDelete, onEdit, tota
             <th className="num" style={{ textAlign: 'right' }}>Time</th>
             <th className="num" style={{ textAlign: 'right' }} title="This faculty's hours added up in date order, counting only the dates and filters selected above, not their full-period total.">Total so far*</th>
             {showPay && <th className="num" style={{ textAlign: 'right' }} title="Temporary faculty only: hours x the hourly rate in force on that day.">Pay</th>}
+            {showAllow && <th className="num" style={{ textAlign: 'right' }} title="Entered manually by HR/Admin for this faculty and day.">TA</th>}
+            {showAllow && <th className="num" style={{ textAlign: 'right' }} title="Entered manually by HR/Admin for this faculty and day.">Accommodation</th>}
             {(onDelete || onEdit) && <th><span className={s.srOnly}>Actions</span></th>}
           </tr>
         </thead>
@@ -145,6 +168,8 @@ function EntryTable({ rows, hideCols, showBatch, showPay, onDelete, onEdit, tota
                     : <span className="badge badge-yellow">Rate not set</span>}
                 </td>
               )}
+              {showAllow && <td data-label="TA" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{r.ta ? rupees(r.ta) : <span className={s.faint}>—</span>}</td>}
+              {showAllow && <td data-label="Accommodation" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{r.accommodation ? rupees(r.accommodation) : <span className={s.faint}>—</span>}</td>}
               {(onDelete || onEdit) && (
                 <td className={s.nowrap}>
                   <div className={s.rowActions}>
@@ -165,7 +190,7 @@ function EntryTable({ rows, hideCols, showBatch, showPay, onDelete, onEdit, tota
   )
 }
 
-function GroupHeader({ title, count, hours, pay, level = 1 }: { title: string; count: number; hours: number; pay?: number; level?: 1 | 2 }) {
+function GroupHeader({ title, count, hours, pay, allow, level = 1 }: { title: string; count: number; hours: number; pay?: number; allow?: number; level?: 1 | 2 }) {
   return (
     <div className={`${s.groupHead} ${level === 2 ? s.groupHeadSub : ''}`}>
       {level === 1 ? <h3 className={s.groupTitle}>{title}</h3> : <h4 className={s.groupTitleSub}>{title}</h4>}
@@ -173,15 +198,16 @@ function GroupHeader({ title, count, hours, pay, level = 1 }: { title: string; c
         <span><strong>{count}</strong> {count === 1 ? 'entry' : 'entries'}</span>
         <span>Total <strong>{formatHM(hours)}</strong></span>
         {pay != null && pay > 0 && <span>Pay <strong>{rupees(pay)}</strong></span>}
+        {allow != null && allow > 0 && <span>TA + accommodation <strong>{rupees(allow)}</strong></span>}
       </span>
     </div>
   )
 }
 
 /** Tab-separated text for the current view, ready to paste into a sheet. */
-function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean): string {
+function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean, showAllow: boolean): string {
   const hmOf = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` }
-  const head = ['Date', 'Campus', 'Batch', 'Faculty', 'Faculty type', 'Subject', 'Chapter', 'Class mode', 'Start', 'End', 'Break entered (min)', 'Entered by', 'Entry type', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : [])]
+  const head = ['Date', 'Campus', 'Batch', 'Faculty', 'Faculty type', 'Subject', 'Chapter', 'Class mode', 'Start', 'End', 'Break entered (min)', 'Entered by', 'Entry type', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : []), ...(showAllow ? ['TA (INR)', 'Accommodation (INR)'] : [])]
   // Neutralise spreadsheet formulas (=, +, -, @) in coordinator-typed text.
   const clean = (v: string) => v.replace(/[\t\r\n]+/g, ' ').replace(/^[=+\-@]/, "'$&")
   const lines = rows.map((r) => {
@@ -191,6 +217,7 @@ function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean):
       r.classMode ? MODE_LABELS[r.classMode] ?? r.classMode : '', time12(r.startTime), time12(r.endTime), breakTotal(r) ?? '', r.updatedByName, r.entryType ? (r.entryType === 'SHOOT' ? 'Shoot' : 'Live') : '',
       `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`, r.durationHours.toFixed(2), r.comment, hmOf(totals.get(r._id) ?? r.durationHours),
       ...(showPay ? [r.pay ?? ''] : []),
+      ...(showAllow ? [r.ta ?? '', r.accommodation ?? ''] : []),
     ].map((v) => clean(String(v))).join('\t')
   })
   return [head.join('\t'), ...lines].join('\n')
@@ -199,10 +226,10 @@ function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean):
 /** One sheet laid out like the screen: a bold header row per group (with its entry
  *  count and total hours), that group's entries in date order, then a blank row.
  *  Loaded on demand so the xlsx writer stays out of the page's initial bundle. */
-async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, campus = '') {
+async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, showAllow: boolean, campus = '') {
   const { default: writeXlsxFile } = await import('write-excel-file/browser')
   const head = ['Date', 'Campus', 'Batch', 'Faculty', 'Faculty type', 'Subject', 'Chapter', 'Class mode', 'Entry type',
-    'Start', 'End', 'Break entered (min)', 'Entered by', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : [])]
+    'Start', 'End', 'Break entered (min)', 'Entered by', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : []), ...(showAllow ? ['TA (INR)', 'Accommodation (INR)'] : [])]
   const hm = (hours: number) => { const m = Math.round(hours * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` }
   const text = (value: string | undefined) => ({ value: value || undefined, type: String })
   const blank = () => head.map(() => null)
@@ -222,6 +249,7 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
       text(r.comment ? r.comment.replace(/^[=+\-@]/, "'$&") : ''),
       text(hm(totals.get(r._id) ?? r.durationHours)),
       ...(showPay ? [{ value: r.pay ?? undefined, type: Number, format: '#,##0' }] : []),
+      ...(showAllow ? [{ value: r.ta || undefined, type: Number, format: '#,##0' }, { value: r.accommodation || undefined, type: Number, format: '#,##0' }] : []),
     ]
   }
   /** Bold shaded row: title on the left, "N entries" under Entered by, totals under Time / Hours. */
@@ -235,6 +263,12 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
     r[13] = cell(hm(total))
     r[14] = cell(Math.round(total * 100) / 100, { format: '0.00' })
     if (showPay) { const pay = sumPay(list); if (pay > 0) r[17] = cell(pay, { format: '#,##0' }) }
+    if (showAllow) {
+      const at = 17 + (showPay ? 1 : 0)
+      const ta = sumTa(list); const acc = sumAcc(list)
+      if (ta > 0) r[at] = cell(ta, { format: '#,##0' })
+      if (acc > 0) r[at + 1] = cell(acc, { format: '#,##0' })
+    }
     return r
   }
 
@@ -307,6 +341,9 @@ export default function EntriesReportPage() {
 
   const [editing, setEditing] = useState<EntryRow | null>(null)
   const [editingNoClass, setEditingNoClass] = useState<NoClassRow | null>(null)
+  /** HR/Admin: manually entered TA / accommodation in the range, and the add/edit dialog. */
+  const [allowances, setAllowances] = useState<AllowanceRow[]>([])
+  const [allowanceDialog, setAllowanceDialog] = useState<{ draft: AllowanceDraft | null } | null>(null)
 
   async function deleteEntry(r: EntryRow) {
     if (!accessToken || !window.confirm(`Delete ${r.facultyName}'s entry on ${fmtDay(r.date)} permanently? This cannot be undone.`)) return
@@ -342,6 +379,11 @@ export default function EntriesReportPage() {
       const data = await getEntriesReport(from, to, accessToken)
       if (id !== requestId.current) return
       setReport(data)
+      if (canDelete) {
+        const list = await listAllowances(from, to, accessToken).catch(() => null)
+        if (id !== requestId.current) return
+        if (list) setAllowances(list)
+      } else setAllowances([])
       // A campus picked earlier may not exist in this report — fall back to all campuses.
       setCampus((c) => (c && !data.campuses.includes(c) ? '' : c))
     } catch (e: unknown) {
@@ -382,7 +424,7 @@ export default function EntriesReportPage() {
       .filter((r) => !facultyId || r.facultyId === facultyId)
       .sort(byEntryOrder)
   }, [report, kind, campus, facultyId])
-  const rows = useMemo(() => baseRows
+  const filteredRows = useMemo(() => baseRows
     .filter((r) => !classMode || r.classMode === classMode)
     .filter((r) => {
       switch (jointFilter) {
@@ -394,9 +436,37 @@ export default function EntriesReportPage() {
       }
     }),
   [baseRows, classMode, jointFilter])
+  const rows = useMemo(() => attachAllowances(filteredRows, allowances), [filteredRows, allowances])
 
   /** HR/Admin only (the server decides): a Pay column for temporary faculty, when the shown rows include any. */
   const showPay = !!report?.showPay && rows.some((r) => r.facultyType === 'TEMPORARY')
+
+  /** HR/Admin: TA and Accommodation columns appear once any amount is attached to a shown entry. */
+  const showAllow = canDelete && rows.some((r) => r.ta || r.accommodation)
+  /** The entered amounts for the faculty type / faculty picked above (whether or not that day has a shown entry). */
+  const shownAllowances = useMemo(() => allowances
+    .filter((a) => kind === 'ALL' || (kind === 'PERMANENT') === (a.facultyType === 'PERMANENT'))
+    .filter((a) => !facultyId || a.facultyId === facultyId)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.facultyName.localeCompare(b.facultyName)),
+  [allowances, kind, facultyId])
+  /** Everyone who can be given an amount: all active faculty, plus anyone who already has one. */
+  const allowanceFaculty = useMemo(() => [
+    ...allFaculty,
+    ...Array.from(new Map(allowances.map((a) => [a.facultyId, { _id: a.facultyId, name: a.facultyName, subject: '', type: a.facultyType }])).values())
+      .filter((f) => !allFaculty.some((x) => x._id === f._id)),
+  ].sort((a, b) => a.name.localeCompare(b.name)), [allFaculty, allowances])
+  const allowTotal = shownAllowances.reduce((t, a) => t + a.ta + a.accommodation, 0)
+
+  async function clearAllowance(a: AllowanceRow) {
+    if (!accessToken || !window.confirm(`Remove ${a.facultyName}'s TA / accommodation on ${fmtDay(a.date)}?`)) return
+    try {
+      await saveAllowance({ facultyId: a.facultyId, date: a.date, ta: 0, accommodation: 0 }, accessToken)
+      toast.success('Removed', `${a.facultyName} · ${fmtDay(a.date)}`)
+    } catch (e: unknown) {
+      toast.error('Could not remove', e instanceof Error ? e.message : undefined)
+    }
+    await load()
+  }
 
   const noClassRows = useMemo(() => noClassRowsFor(report, campus), [report, campus])
   const wholeRows = useMemo(() => (report ? buildWholeDays(report, campus, from, to) : []), [report, campus, from, to])
@@ -447,7 +517,7 @@ export default function EntriesReportPage() {
     try {
       const sheet = view === 'noclass' ? noClassSheet : wholeSheet
       const text = view === 'classes'
-        ? toTSV(rows, totals, showPay)
+        ? toTSV(rows, totals, showPay, showAllow)
         : [sheet.head.join('\t'), ...sheet.body.map((r) => r.map((v) => (typeof v === 'string' ? cleanCell(v) : String(v))).join('\t'))].join('\n')
       await navigator.clipboard.writeText(text)
       toast.success('Copied', `${sheetCount} ${sheetCount === 1 ? 'row' : 'rows'} copied — paste into a sheet.`)
@@ -463,7 +533,7 @@ export default function EntriesReportPage() {
       } else if (view === 'whole') {
         await downloadSimpleSheet(wholeSheet.head, wholeSheet.body, [12, 24, 14, 9, 12, 9, 50], `whole-days-report_${from}_to_${to}.xlsx`)
       } else {
-        await downloadExcel(rows, exportBy, from, to, totals, showPay, campus)
+        await downloadExcel(rows, exportBy, from, to, totals, showPay, showAllow, campus)
       }
     } catch {
       toast.error('Download failed', 'The Excel file could not be created.')
@@ -472,7 +542,7 @@ export default function EntriesReportPage() {
 
   /** One place decides the table's shared props, so the faculty and campus layouts can't drift apart. */
   const table = (list: EntryRow[], hideCols: ('campus' | 'faculty' | 'subject')[]) => (
-    <EntryTable rows={list} hideCols={hideCols} showBatch={showBatch} showPay={showPay} onDelete={canDelete ? deleteEntry : undefined} onEdit={canDelete ? setEditing : undefined} totals={totals} />
+    <EntryTable rows={list} hideCols={hideCols} showBatch={showBatch} showPay={showPay} showAllow={showAllow} onDelete={canDelete ? deleteEntry : undefined} onEdit={canDelete ? setEditing : undefined} totals={totals} />
   )
 
   const kindLabel = KIND_TABS.find((t) => t.key === kind)!.label.toLowerCase()
@@ -490,6 +560,11 @@ export default function EntriesReportPage() {
           </p>
         </div>
         <div className="page-head-actions">
+          {canDelete && view === 'classes' && (
+            <button type="button" className="btn btn-outline" onClick={() => setAllowanceDialog({ draft: null })}>
+              <Icon name="plus" size={16} /> TA &amp; accommodation
+            </button>
+          )}
           <Link href="/hr/reports/not-submitted" className="btn btn-outline">
             <Icon name="alert" size={16} /> Reports not submitted
           </Link>
@@ -542,6 +617,13 @@ export default function EntriesReportPage() {
                 : 'None flagged'}
             </div>
           </div>
+          {canDelete && allowTotal > 0 && (
+            <div className="stat-card">
+              <div className="stat-label">TA + accommodation</div>
+              <div className="stat-value">{rupees(allowTotal)}</div>
+              <div className="stat-sub">entered by HR/Admin</div>
+            </div>
+          )}
           {showPay && sumPay(rows) > 0 && (
             <div className="stat-card">
               <div className="stat-label">Temporary pay</div>
@@ -633,6 +715,49 @@ export default function EntriesReportPage() {
                 {t.label}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {canDelete && view === 'classes' && shownAllowances.length > 0 && (
+        <div className={`card card-flush ${s.group}`}>
+          <div className="card-header">
+            <h2>TA &amp; accommodation</h2>
+            <span className={s.groupMeta}>
+              <span><strong>{shownAllowances.length}</strong> {shownAllowances.length === 1 ? 'entry' : 'entries'}</span>
+              <span>Total <strong>{rupees(allowTotal)}</strong></span>
+            </span>
+          </div>
+          <div className="table-wrapper table-stack" style={{ border: 0, borderRadius: 0, boxShadow: 'none' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Faculty</th>
+                  <th className="num" style={{ textAlign: 'right' }}>TA</th>
+                  <th className="num" style={{ textAlign: 'right' }}>Accommodation</th>
+                  <th>Note</th><th><span className={s.srOnly}>Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownAllowances.map((a) => (
+                  <tr key={a._id}>
+                    <td data-label="Date" className={`num ${s.nowrap} ${s.muted}`}>{fmtDay(a.date)}</td>
+                    <td data-label="Faculty" className={s.strong}>{a.facultyName}</td>
+                    <td data-label="TA" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{a.ta ? rupees(a.ta) : <span className={s.faint}>—</span>}</td>
+                    <td data-label="Accommodation" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{a.accommodation ? rupees(a.accommodation) : <span className={s.faint}>—</span>}</td>
+                    <td data-label="Note" className={s.muted}>{a.note || '—'}</td>
+                    <td>
+                      <div className={s.rowActions}>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setAllowanceDialog({ draft: { facultyId: a.facultyId, date: a.date, ta: a.ta, accommodation: a.accommodation, note: a.note } })}>
+                          <Icon name="edit" size={14} /> Edit
+                        </button>
+                        <button type="button" className="btn btn-danger-ghost btn-sm" onClick={() => clearAllowance(a)}>Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -730,6 +855,7 @@ export default function EntriesReportPage() {
                 count={list.length}
                 hours={sumHours(list)}
                 pay={showPay ? sumPay(list) : undefined}
+                allow={showAllow ? sumAllow(list) : undefined}
               />
               <div className={s.groupChips}>
                 {Array.from(groupByCampus(list, campus).entries())
@@ -746,7 +872,7 @@ export default function EntriesReportPage() {
 
           {group !== 'faculty' && byCampus.map(([campusName, campusRows]) => (
             <div key={campusName} className={`card card-flush ${s.group}`}>
-              <GroupHeader title={campusName} count={campusRows.length} hours={sumHours(campusRows)} />
+              <GroupHeader title={campusName} count={campusRows.length} hours={sumHours(campusRows)} allow={showAllow ? sumAllow(campusRows) : undefined} />
 
               {group === 'campus' && <div className={s.groupBody}>{table(campusRows, ['campus'])}</div>}
 
@@ -766,7 +892,7 @@ export default function EntriesReportPage() {
             if (list.length === 0) return null
             return (
               <div key={sec.key} className={`card card-flush ${s.group}`}>
-                <GroupHeader title={sec.title} count={list.length} hours={sumHours(list)} pay={showPay ? sumPay(list) : undefined} />
+                <GroupHeader title={sec.title} count={list.length} hours={sumHours(list)} pay={showPay ? sumPay(list) : undefined} allow={showAllow ? sumAllow(list) : undefined} />
                 <div className={s.groupBody}>{table(list, [])}</div>
               </div>
             )
@@ -775,6 +901,7 @@ export default function EntriesReportPage() {
           <p className={s.subline} style={{ marginTop: 'var(--space-3)' }}>
             Grand total: <strong className="mono">{rows.length}</strong> {rows.length === 1 ? 'entry' : 'entries'} · <strong className="mono">{formatHM(sumHours(rows))}</strong>
             {showPay && sumPay(rows) > 0 && <> · temporary faculty pay <strong className="mono">{rupees(sumPay(rows))}</strong></>}
+            {showAllow && sumAllow(rows) > 0 && <> · TA + accommodation <strong className="mono">{rupees(sumAllow(rows))}</strong></>}
           </p>
         </>
       )}
@@ -785,6 +912,17 @@ export default function EntriesReportPage() {
           accessToken={accessToken}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load() }}
+        />
+      )}
+
+      {allowanceDialog && accessToken && (
+        <AllowanceDialog
+          editing={allowanceDialog.draft}
+          faculty={allowanceFaculty}
+          defaultDate={to}
+          accessToken={accessToken}
+          onClose={() => setAllowanceDialog(null)}
+          onSaved={() => { setAllowanceDialog(null); load() }}
         />
       )}
 
