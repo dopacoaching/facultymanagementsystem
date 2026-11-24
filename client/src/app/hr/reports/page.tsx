@@ -216,7 +216,7 @@ function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean, 
       r.date, r.campusName, r.batchName, r.facultyName, r.facultyType, r.subject, r.chapter,
       r.classMode ? MODE_LABELS[r.classMode] ?? r.classMode : '', time12(r.startTime), time12(r.endTime), breakTotal(r) ?? '', r.updatedByName, r.entryType ? (r.entryType === 'SHOOT' ? 'Shoot' : 'Live') : '',
       `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`, r.durationHours.toFixed(2), r.comment, hmOf(totals.get(r._id) ?? r.durationHours),
-      ...(showPay ? [r.pay ?? ''] : []),
+      ...(showPay ? [r.pay ?? (r.facultyType === 'TEMPORARY' ? 'Rate not set' : '')] : []),
       ...(showAllow ? [r.ta ?? '', r.accommodation ?? ''] : []),
     ].map((v) => clean(String(v))).join('\t')
   })
@@ -248,7 +248,7 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
       { value: Math.round(r.durationHours * 100) / 100, type: Number, format: '0.00' },
       text(r.comment ? r.comment.replace(/^[=+\-@]/, "'$&") : ''),
       text(hm(totals.get(r._id) ?? r.durationHours)),
-      ...(showPay ? [{ value: r.pay ?? undefined, type: Number, format: '#,##0' }] : []),
+      ...(showPay ? [r.pay == null && r.facultyType === 'TEMPORARY' ? text('Rate not set') : { value: r.pay ?? undefined, type: Number, format: '#,##0' }] : []),
       ...(showAllow ? [{ value: r.ta || undefined, type: Number, format: '#,##0' }, { value: r.accommodation || undefined, type: Number, format: '#,##0' }] : []),
     ]
   }
