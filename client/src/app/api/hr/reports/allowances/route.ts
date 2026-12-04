@@ -45,8 +45,11 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** PUT /api/hr/reports/allowances — HR/Admin set the TA / accommodation for a faculty on a day
- *  (replaces what was there; both amounts empty/0 removes it). Body: { facultyId, date, ta?, accommodation?, note? } */
+const MAX_DATES = 62
+
+/** PUT /api/hr/reports/allowances — HR/Admin set the TA / accommodation for a faculty on one or more days.
+ *  The same amounts are saved on every day given (replacing what was there); both amounts empty/0 removes them.
+ *  Body: { facultyId, dates: ['YYYY-MM-DD', ...] (or date), ta?, accommodation?, note? } */
 export async function PUT(req: NextRequest) {
   try {
     const auth = authenticate(req)
@@ -55,12 +58,22 @@ export async function PUT(req: NextRequest) {
     const forbidden = authorize(payload, 'HR_MANAGER', 'ADMIN')
     if (forbidden) return withToken(forbidden, refreshedToken)
 
-    const body = await req.json().catch(() => null) as { facultyId?: unknown; date?: unknown; ta?: unknown; accommodation?: unknown; note?: unknown } | null
+    const body = await req.json().catch(() => null) as { facultyId?: unknown; date?: unknown; dates?: unknown; ta?: unknown; accommodation?: unknown; note?: unknown } | null
     if (typeof body?.facultyId !== 'string' || !Types.ObjectId.isValid(body.facultyId)) {
       return withToken(json({ error: 'Select a faculty' }, 400), refreshedToken)
     }
-    const date = typeof body.date === 'string' ? parseLocalDate(body.date) : null
-    if (!date) return withToken(json({ error: 'date must be a YYYY-MM-DD date' }, 400), refreshedToken)
+    const rawDates = Array.isArray(body.dates) ? body.dates : body.date !== undefined ? [body.date] : []
+    const isoDates = Array.from(new Set(rawDates))
+    if (isoDates.length === 0) return withToken(json({ error: 'Select at least one date' }, 400), refreshedToken)
+    if (isoDates.length > MAX_DATES) return withToken(json({ error: `Select at most ${MAX_DATES} dates at a time` }, 400), refreshedToken)
+    const today = toLocalISODate(new Date())
+    const dates: Date[] = []
+    for (const iso of isoDates) {
+      const d = typeof iso === 'string' ? parseLocalDate(iso) : null
+      if (!d) return withToken(json({ error: 'Dates must be YYYY-MM-DD' }, 400), refreshedToken)
+      if ((iso as string) > today) return withToken(json({ error: 'Dates cannot be in the future' }, 400), refreshedToken)
+      dates.push(d)
+    }
     const ta = amountOf(body.ta)
     const accommodation = amountOf(body.accommodation)
     if (ta === null || accommodation === null) {
@@ -72,37 +85,47 @@ export async function PUT(req: NextRequest) {
     const faculty = await Faculty.findById(body.facultyId).select('name').lean()
     if (!faculty) return withToken(json({ error: 'Faculty not found' }, 404), refreshedToken)
 
-    const filter = { facultyId: new Types.ObjectId(body.facultyId), date }
-    const before = await FacultyAllowance.findOne(filter).lean()
+    const facultyOid = new Types.ObjectId(body.facultyId)
     const audit = {
       actorUserId: payload.userId, actorRole: payload.role, actorUsername: payload.username,
       category: 'HR' as const, targetType: 'FacultyAllowance', targetName: faculty.name,
       facultyId: body.facultyId, facultyName: faculty.name,
     }
-    const prev = before ? { ta: before.taAmount, accommodation: before.accommodationAmount, note: before.note } : null
-
-    if (ta === 0 && accommodation === 0) {
-      if (before) {
+    let saved = 0
+    let removed = 0
+    for (const date of dates) {
+      const filter = { facultyId: facultyOid, date }
+      const before = await FacultyAllowance.findOne(filter).lean()
+      const prev = before ? { ta: before.taAmount, accommodation: before.accommodationAmount, note: before.note } : null
+      if (ta === 0 && accommodation === 0) {
+        if (!before) continue
         await FacultyAllowance.deleteOne({ _id: before._id })
+        removed++
         writeAuditLog({
           ...audit, eventType: 'ALLOWANCE_DELETED', targetId: String(before._id),
           description: `TA/accommodation removed for ${faculty.name} on ${toLocalISODate(date)}`, metadata: { from: prev },
         }).catch(() => null)
+        continue
       }
-      return withToken(json({ ok: true, removed: !!before }), refreshedToken)
+      const doc = await FacultyAllowance.findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            taAmount: ta, accommodationAmount: accommodation, updatedByUserId: new Types.ObjectId(payload.userId),
+            ...(note ? { note } : {}),
+          },
+          ...(note ? {} : { $unset: { note: 1 } }),
+        },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+      )
+      saved++
+      writeAuditLog({
+        ...audit, eventType: 'ALLOWANCE_UPDATED', targetId: String(doc?._id),
+        description: `TA Rs ${ta} / accommodation Rs ${accommodation} set for ${faculty.name} on ${toLocalISODate(date)}`,
+        metadata: { from: prev, to: { ta, accommodation, note } },
+      }).catch(() => null)
     }
-
-    const doc = await FacultyAllowance.findOneAndUpdate(
-      filter,
-      { $set: { taAmount: ta, accommodationAmount: accommodation, note: note || undefined, updatedByUserId: new Types.ObjectId(payload.userId) } },
-      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-    )
-    writeAuditLog({
-      ...audit, eventType: 'ALLOWANCE_UPDATED', targetId: String(doc?._id),
-      description: `TA Rs ${ta} / accommodation Rs ${accommodation} set for ${faculty.name} on ${toLocalISODate(date)}`,
-      metadata: { from: prev, to: { ta, accommodation, note } },
-    }).catch(() => null)
-    return withToken(json({ ok: true, removed: false }), refreshedToken)
+    return withToken(json({ ok: true, saved, removed }), refreshedToken)
   } catch (err) {
     console.error('[PUT /api/hr/reports/allowances]', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

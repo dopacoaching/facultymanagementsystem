@@ -460,7 +460,7 @@ export default function EntriesReportPage() {
   async function clearAllowance(a: AllowanceRow) {
     if (!accessToken || !window.confirm(`Remove ${a.facultyName}'s TA / accommodation on ${fmtDay(a.date)}?`)) return
     try {
-      await saveAllowance({ facultyId: a.facultyId, date: a.date, ta: 0, accommodation: 0 }, accessToken)
+      await saveAllowance({ facultyId: a.facultyId, dates: [a.date], ta: 0, accommodation: 0 }, accessToken)
       toast.success('Removed', `${a.facultyName} · ${fmtDay(a.date)}`)
     } catch (e: unknown) {
       toast.error('Could not remove', e instanceof Error ? e.message : undefined)

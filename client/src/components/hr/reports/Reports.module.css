@@ -119,3 +119,24 @@
 }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* TA & accommodation: month calendar where HR/Admin tick several days */
+.calHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.calTitle { font-weight: 600; color: var(--color-text); }
+.calGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.calDow { text-align: center; font-size: var(--text-xs); color: var(--color-muted); padding-bottom: var(--space-1); }
+.calDay {
+  position: relative; height: 36px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: var(--text-sm);
+  cursor: pointer; transition: background var(--dur-micro), border-color var(--dur-micro);
+}
+.calDay:hover:not(:disabled) { border-color: var(--color-primary); }
+.calDay:focus-visible { outline: none; box-shadow: var(--glow-focus); }
+.calDay:disabled { opacity: .35; cursor: not-allowed; }
+.calDay[aria-pressed='true'] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.calHas::after {
+  content: ''; position: absolute; left: 50%; bottom: 4px; width: 5px; height: 5px; margin-left: -2.5px;
+  border-radius: var(--radius-full); background: var(--color-warning-solid);
+}
+.calLegend { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); }
+.calDot { display: inline-block; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--color-warning-solid); margin-right: 6px; vertical-align: middle; }

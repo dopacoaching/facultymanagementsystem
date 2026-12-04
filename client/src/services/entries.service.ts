@@ -130,10 +130,10 @@ export function listAllowances(from: string, to: string, token: string): Promise
   return apiFetch<AllowanceRow[]>(`/hr/reports/allowances?from=${from}&to=${to}`, { token })
 }
 
-/** Sets (replaces) the amounts for a faculty on a day; both 0 removes the entry. */
+/** Sets (replaces) the same amounts for a faculty on each of the given days; both 0 removes them. */
 export function saveAllowance(
-  data: { facultyId: string; date: string; ta: number; accommodation: number; note?: string },
+  data: { facultyId: string; dates: string[]; ta: number; accommodation: number; note?: string },
   token: string,
-): Promise<{ ok: true; removed: boolean }> {
-  return apiFetch<{ ok: true; removed: boolean }>('/hr/reports/allowances', { method: 'PUT', body: data, token })
+): Promise<{ ok: true; saved: number; removed: number }> {
+  return apiFetch<{ ok: true; saved: number; removed: number }>('/hr/reports/allowances', { method: 'PUT', body: data, token })
 }
