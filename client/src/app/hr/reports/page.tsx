@@ -83,6 +83,18 @@ const sumAllow = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0) + (
 const sumTa = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0), 0)
 const sumAcc = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.accommodation ?? 0), 0)
 
+/** One faculty's TA / accommodation added up over the range. */
+interface FacultyAllowTotal { facultyId: string; name: string; days: number; ta: number; accommodation: number }
+function allowTotalsByFaculty(list: AllowanceRow[]): FacultyAllowTotal[] {
+  const map = new Map<string, FacultyAllowTotal>()
+  for (const a of list) {
+    const t = map.get(a.facultyId) ?? { facultyId: a.facultyId, name: a.facultyName, days: 0, ta: 0, accommodation: 0 }
+    t.days++; t.ta += a.ta; t.accommodation += a.accommodation
+    map.set(a.facultyId, t)
+  }
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name))
+}
+
 /** Puts each faculty-day's TA/accommodation on that faculty's first shown entry of the day, so
  *  it is counted once however many entries (or campuses) the day has. Rows must be in date order. */
 function attachAllowances(rows: EntryRow[], allowances: AllowanceRow[]): EntryRow[] {
@@ -190,7 +202,7 @@ function EntryTable({ rows, hideCols, showBatch, showPay, showAllow, onDelete, o
   )
 }
 
-function GroupHeader({ title, count, hours, pay, allow, level = 1 }: { title: string; count: number; hours: number; pay?: number; allow?: number; level?: 1 | 2 }) {
+function GroupHeader({ title, count, hours, pay, allow, level = 1 }: { title: string; count: number; hours: number; pay?: number; allow?: { ta: number; accommodation: number }; level?: 1 | 2 }) {
   return (
     <div className={`${s.groupHead} ${level === 2 ? s.groupHeadSub : ''}`}>
       {level === 1 ? <h3 className={s.groupTitle}>{title}</h3> : <h4 className={s.groupTitleSub}>{title}</h4>}
@@ -198,7 +210,8 @@ function GroupHeader({ title, count, hours, pay, allow, level = 1 }: { title: st
         <span><strong>{count}</strong> {count === 1 ? 'entry' : 'entries'}</span>
         <span>Total <strong>{formatHM(hours)}</strong></span>
         {pay != null && pay > 0 && <span>Pay <strong>{rupees(pay)}</strong></span>}
-        {allow != null && allow > 0 && <span>TA + accommodation <strong>{rupees(allow)}</strong></span>}
+        {allow != null && allow.ta > 0 && <span>TA <strong>{rupees(allow.ta)}</strong></span>}
+        {allow != null && allow.accommodation > 0 && <span>Accommodation <strong>{rupees(allow.accommodation)}</strong></span>}
       </span>
     </div>
   )
@@ -226,7 +239,7 @@ function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean, 
 /** One sheet laid out like the screen: a bold header row per group (with its entry
  *  count and total hours), that group's entries in date order, then a blank row.
  *  Loaded on demand so the xlsx writer stays out of the page's initial bundle. */
-async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, showAllow: boolean, campus = '') {
+async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, showAllow: boolean, campus = '', allowByFaculty: FacultyAllowTotal[] = []) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser')
   const head = ['Date', 'Campus', 'Batch', 'Faculty', 'Faculty type', 'Subject', 'Chapter', 'Class mode', 'Entry type',
     'Start', 'End', 'Break entered (min)', 'Entered by', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : []), ...(showAllow ? ['TA (INR)', 'Accommodation (INR)'] : [])]
@@ -305,6 +318,20 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
     }
   }
   body.push(groupRow('Total', rows))
+
+  // Each faculty's TA and accommodation for the range, as entered by HR/Admin.
+  if (allowByFaculty.length) {
+    const bold = (value: string | number | undefined, extra: object = {}) =>
+      ({ value, type: typeof value === 'number' ? Number : String, fontWeight: 'bold' as const, backgroundColor: '#dbe4f5', ...extra })
+    const line = (cells: unknown[]) => { const r: unknown[] = blank(); cells.forEach((c, i) => { r[i] = c }); return r }
+    const money = (n: number, b = false) => (b ? bold(n, { format: '#,##0' }) : { value: n, type: Number, format: '#,##0' })
+    body.push(blank(), line([bold('TA & accommodation by faculty'), bold('Days'), bold('TA (INR)'), bold('Accommodation (INR)'), bold('Total (INR)')]))
+    for (const t of allowByFaculty) {
+      body.push(line([text(t.name), { value: t.days, type: Number }, money(t.ta), money(t.accommodation), money(t.ta + t.accommodation)]))
+    }
+    const sum = (k: 'days' | 'ta' | 'accommodation') => allowByFaculty.reduce((n, t) => n + t[k], 0)
+    body.push(line([bold('Total'), bold(sum('days')), money(sum('ta'), true), money(sum('accommodation'), true), money(sum('ta') + sum('accommodation'), true)]))
+  }
 
   const columns = [12, 22, 18, 24, 14, 14, 30, 16, 11, 8, 8, 12, 18, 11, 9, 40, 14].map((width) => ({ width }))
   await writeXlsxFile([header, ...body] as never, { columns, stickyRowsCount: 1 }).toFile(`entries-report_${from}_to_${to}.xlsx`)
@@ -456,6 +483,8 @@ export default function EntriesReportPage() {
       .filter((f) => !allFaculty.some((x) => x._id === f._id)),
   ].sort((a, b) => a.name.localeCompare(b.name)), [allFaculty, allowances])
   const allowTotal = shownAllowances.reduce((t, a) => t + a.ta + a.accommodation, 0)
+  /** Per faculty: days, TA and accommodation over the range (follows the faculty type / faculty filters). */
+  const allowByFaculty = useMemo(() => allowTotalsByFaculty(shownAllowances), [shownAllowances])
 
   async function clearAllowance(a: AllowanceRow) {
     if (!accessToken || !window.confirm(`Remove ${a.facultyName}'s TA / accommodation on ${fmtDay(a.date)}?`)) return
@@ -533,7 +562,7 @@ export default function EntriesReportPage() {
       } else if (view === 'whole') {
         await downloadSimpleSheet(wholeSheet.head, wholeSheet.body, [12, 24, 14, 9, 12, 9, 50], `whole-days-report_${from}_to_${to}.xlsx`)
       } else {
-        await downloadExcel(rows, exportBy, from, to, totals, showPay, showAllow, campus)
+        await downloadExcel(rows, exportBy, from, to, totals, showPay, showAllow, campus, canDelete ? allowByFaculty : [])
       }
     } catch {
       toast.error('Download failed', 'The Excel file could not be created.')
@@ -728,6 +757,41 @@ export default function EntriesReportPage() {
               <span>Total <strong>{rupees(allowTotal)}</strong></span>
             </span>
           </div>
+          <h3 className={s.groupTitleSub} style={{ padding: 'var(--space-3) var(--space-4) 0' }}>Total per faculty</h3>
+          <div className="table-wrapper table-stack" style={{ border: 0, borderRadius: 0, boxShadow: 'none' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Faculty</th>
+                  <th className="num" style={{ textAlign: 'right' }}>Days</th>
+                  <th className="num" style={{ textAlign: 'right' }}>TA</th>
+                  <th className="num" style={{ textAlign: 'right' }}>Accommodation</th>
+                  <th className="num" style={{ textAlign: 'right' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allowByFaculty.map((t) => (
+                  <tr key={t.facultyId}>
+                    <td data-label="Faculty" className={s.strong}>{t.name}</td>
+                    <td data-label="Days" className="num" style={{ textAlign: 'right' }}>{t.days}</td>
+                    <td data-label="TA" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{t.ta ? rupees(t.ta) : <span className={s.faint}>—</span>}</td>
+                    <td data-label="Accommodation" className={`num ${s.nowrap}`} style={{ textAlign: 'right' }}>{t.accommodation ? rupees(t.accommodation) : <span className={s.faint}>—</span>}</td>
+                    <td data-label="Total" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(t.ta + t.accommodation)}</td>
+                  </tr>
+                ))}
+                {allowByFaculty.length > 1 && (
+                  <tr>
+                    <td data-label="Faculty" className={s.strong}>All faculty</td>
+                    <td data-label="Days" className={`num ${s.strong}`} style={{ textAlign: 'right' }}>{shownAllowances.length}</td>
+                    <td data-label="TA" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowByFaculty.reduce((n, t) => n + t.ta, 0))}</td>
+                    <td data-label="Accommodation" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowByFaculty.reduce((n, t) => n + t.accommodation, 0))}</td>
+                    <td data-label="Total" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowTotal)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <h3 className={s.groupTitleSub} style={{ padding: 'var(--space-3) var(--space-4) 0' }}>Day by day</h3>
           <div className="table-wrapper table-stack" style={{ border: 0, borderRadius: 0, boxShadow: 'none' }}>
             <table>
               <thead>
@@ -855,7 +919,7 @@ export default function EntriesReportPage() {
                 count={list.length}
                 hours={sumHours(list)}
                 pay={showPay ? sumPay(list) : undefined}
-                allow={showAllow ? sumAllow(list) : undefined}
+                allow={showAllow ? { ta: sumTa(list), accommodation: sumAcc(list) } : undefined}
               />
               <div className={s.groupChips}>
                 {Array.from(groupByCampus(list, campus).entries())
@@ -872,7 +936,7 @@ export default function EntriesReportPage() {
 
           {group !== 'faculty' && byCampus.map(([campusName, campusRows]) => (
             <div key={campusName} className={`card card-flush ${s.group}`}>
-              <GroupHeader title={campusName} count={campusRows.length} hours={sumHours(campusRows)} allow={showAllow ? sumAllow(campusRows) : undefined} />
+              <GroupHeader title={campusName} count={campusRows.length} hours={sumHours(campusRows)} allow={showAllow ? { ta: sumTa(campusRows), accommodation: sumAcc(campusRows) } : undefined} />
 
               {group === 'campus' && <div className={s.groupBody}>{table(campusRows, ['campus'])}</div>}
 
@@ -892,7 +956,7 @@ export default function EntriesReportPage() {
             if (list.length === 0) return null
             return (
               <div key={sec.key} className={`card card-flush ${s.group}`}>
-                <GroupHeader title={sec.title} count={list.length} hours={sumHours(list)} pay={showPay ? sumPay(list) : undefined} allow={showAllow ? sumAllow(list) : undefined} />
+                <GroupHeader title={sec.title} count={list.length} hours={sumHours(list)} pay={showPay ? sumPay(list) : undefined} allow={showAllow ? { ta: sumTa(list), accommodation: sumAcc(list) } : undefined} />
                 <div className={s.groupBody}>{table(list, [])}</div>
               </div>
             )
