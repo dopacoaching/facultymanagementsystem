@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const { payload, refreshedToken } = auth
 
-    const forbidden = authorize(payload, 'HR_MANAGER', 'ADMIN', 'CLASS_TEACHER', 'IG_CLASS_TEACHER')
+    const forbidden = authorize(payload, 'HR_MANAGER', 'ADMIN', 'ACADEMICS', 'CLASS_TEACHER', 'IG_CLASS_TEACHER')
     if (forbidden) return withToken(forbidden, refreshedToken)
     // Class teachers get only their own campus's missing days — never entries or No Class rows.
     const isTeacher = payload.role === 'CLASS_TEACHER' || payload.role === 'IG_CLASS_TEACHER'

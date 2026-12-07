@@ -68,3 +68,15 @@ test('admin nav is grouped into sections; focused roles stay flat', () => {
   assert.equal(hr.length, 1)
   assert.equal(hr[0].section, null)
 })
+
+test('the view-only Academics role sees only the entries report screens', () => {
+  const paths = getNavForRole('ACADEMICS').flatMap((g) => g.items.map((r) => r.path))
+  assert.deepEqual(paths, [
+    '/hr/reports',
+    '/hr/reports/not-submitted',
+    '/hr/reports/no-class',
+    '/hr/reports/faculty-hours',
+    '/hr/reports/class-sessions',
+    '/hr/reports/ig-sessions',
+  ])
+})

@@ -9,6 +9,7 @@
 export const ROLE_HOME: Record<string, string> = {
   ADMIN:                '/admin',
   HR_MANAGER:           '/hr',
+  ACADEMICS:            '/hr/reports',
   CLASS_TEACHER:        '/coordinator',
   IG_CLASS_TEACHER:     '/coordinator',
   IG_JOINT_TEACHER:     '/ig-joint',

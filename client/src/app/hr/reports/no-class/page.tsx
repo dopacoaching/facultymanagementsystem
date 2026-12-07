@@ -14,9 +14,10 @@ import { fmtDay } from '@/components/hr/reports/reportShared'
 const dayOf = (r: NoClassDoc) => r.day ?? toLocalISO(new Date(r.date))
 
 /** HR/Admin view of every "No Class" marker campuses have recorded. Teachers cannot undo
- *  a marker, so HR edits the reason or removes it here. */
+ *  a marker, so HR edits the reason or removes it here. Academics sees the list read-only. */
 export default function NoClassReportPage() {
-  const { accessToken } = useAppSelector((s) => s.auth)
+  const { accessToken, role } = useAppSelector((s) => s.auth)
+  const canEdit = role === 'HR_MANAGER' || role === 'ADMIN'
   const toast = useToast()
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
@@ -89,7 +90,7 @@ export default function NoClassReportPage() {
       <div className="page-head">
         <div>
           <h1>No Class Days</h1>
-          <p className="page-subtitle">Days campuses marked as having no class. Edit the reason or remove a marker.</p>
+          <p className="page-subtitle">Days campuses marked as having no class.{canEdit && ' Edit the reason or remove a marker.'}</p>
         </div>
       </div>
 
@@ -133,7 +134,7 @@ export default function NoClassReportPage() {
         <div className="table-wrapper table-stack">
           <table>
             <thead>
-              <tr><th>Date</th><th>Campus</th><th>Batches</th><th>Reason</th><th>Marked by</th><th><span className={rs.srOnly}>Actions</span></th></tr>
+              <tr><th>Date</th><th>Campus</th><th>Batches</th><th>Reason</th><th>Marked by</th>{canEdit && <th><span className={rs.srOnly}>Actions</span></th>}</tr>
             </thead>
             <tbody>
               {shown.map((r) => (
@@ -145,14 +146,16 @@ export default function NoClassReportPage() {
                   <td data-label="Batches" className={rs.muted}>{r.batchNames?.length ? r.batchNames.join(', ') : 'Whole campus'}</td>
                   <td data-label="Reason">{r.reason || '—'}</td>
                   <td data-label="Marked by" className={rs.muted}>{r.markedByName || '—'}</td>
-                  <td>
-                    <div className={rs.rowActions}>
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => openEdit(r)}>
-                        <Icon name="edit" size={14} /> Edit
-                      </button>
-                      <button type="button" className="btn btn-danger-ghost btn-sm" onClick={() => remove(r)}>Delete</button>
-                    </div>
-                  </td>
+                  {canEdit && (
+                    <td>
+                      <div className={rs.rowActions}>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => openEdit(r)}>
+                          <Icon name="edit" size={14} /> Edit
+                        </button>
+                        <button type="button" className="btn btn-danger-ghost btn-sm" onClick={() => remove(r)}>Delete</button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -160,7 +163,7 @@ export default function NoClassReportPage() {
         </div>
       )}
 
-      {editing && (
+      {canEdit && editing && (
         <div
           role="dialog" aria-modal="true" aria-label="Edit No Class reason"
           className="modal-backdrop"

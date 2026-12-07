@@ -12,6 +12,7 @@ export const SUBJECTS: Subject[] = [
 export type UserRole =
   | 'ADMIN'
   | 'HR_MANAGER'
+  | 'ACADEMICS'
   | 'CLASS_TEACHER'
   | 'FACULTY'
   | 'IG_CLASS_TEACHER'

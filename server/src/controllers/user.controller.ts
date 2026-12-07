@@ -14,7 +14,7 @@ import { UserRole } from '../types'
 export { validatePasswordComplexity }
 
 const VALID_ROLES: UserRole[] = [
-  'HR_MANAGER',
+  'HR_MANAGER', 'ACADEMICS',
   'CLASS_TEACHER', 'IG_CLASS_TEACHER', 'IG_JOINT_TEACHER', 'REPEATERS_JOINT_TEACHER', 'FACULTY',
 ]
 

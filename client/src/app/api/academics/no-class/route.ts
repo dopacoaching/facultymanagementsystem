@@ -17,14 +17,14 @@ function isCoordinator(role: string): boolean {
   return role === 'CLASS_TEACHER' || role === 'IG_CLASS_TEACHER'
 }
 
-/** GET /api/academics/no-class?from=&to= — coordinators see their own campus, HR/Admin all */
+/** GET /api/academics/no-class?from=&to= — coordinators see their own campus; HR/Admin/Academics all */
 export async function GET(req: NextRequest) {
   try {
     const auth = authenticate(req)
     if (auth instanceof NextResponse) return auth
     const { payload, refreshedToken } = auth
 
-    const forbidden = authorize(payload, 'CLASS_TEACHER', 'IG_CLASS_TEACHER', 'HR_MANAGER', 'ADMIN')
+    const forbidden = authorize(payload, 'CLASS_TEACHER', 'IG_CLASS_TEACHER', 'HR_MANAGER', 'ADMIN', 'ACADEMICS')
     if (forbidden) return withToken(forbidden, refreshedToken)
 
     const { searchParams } = new URL(req.url)

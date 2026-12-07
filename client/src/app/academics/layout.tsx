@@ -9,6 +9,7 @@ const ALLOWED_ROLES = ['CLASS_TEACHER', 'ADMIN']
 const ROLE_HOMES: Record<string, string> = {
   ADMIN: '/admin',
   HR_MANAGER: '/hr',
+  ACADEMICS: '/hr/reports',
   IG_CLASS_TEACHER: '/coordinator',
   IG_JOINT_TEACHER: '/ig-joint',
   REPEATERS_JOINT_TEACHER: '/joint-entry',

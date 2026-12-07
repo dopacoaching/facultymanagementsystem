@@ -13,13 +13,14 @@ export function validatePasswordComplexity(pw: string): string | null {
 }
 
 export const ALL_ROLES: UserRole[] = [
-  'ADMIN', 'HR_MANAGER',
+  'ADMIN', 'HR_MANAGER', 'ACADEMICS',
   'CLASS_TEACHER', 'IG_CLASS_TEACHER', 'IG_JOINT_TEACHER', 'REPEATERS_JOINT_TEACHER', 'FACULTY',
 ]
 
 export const ROLE_BADGE: Record<string, string> = {
   ADMIN:                'badge-red',
   HR_MANAGER:           'badge-yellow',
+  ACADEMICS:            'badge-blue',
   ACADEMICS_MANAGER:    'badge-blue',
   IG_ACADEMICS_MANAGER: 'badge-blue',
   CLASS_TEACHER:          'badge-green',
@@ -32,6 +33,7 @@ export const ROLE_BADGE: Record<string, string> = {
 export const ROLE_DISPLAY: Record<string, string> = {
   ADMIN:                'Admin',
   HR_MANAGER:           'HR Manager',
+  ACADEMICS:            'Academics',
   ACADEMICS_MANAGER:    'Academics Manager',
   IG_ACADEMICS_MANAGER: 'IG Academics Manager',
   CLASS_TEACHER:          'Class Teacher',

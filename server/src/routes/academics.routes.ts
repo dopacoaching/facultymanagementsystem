@@ -23,7 +23,7 @@ function excludeIGBatches(req: Request, _res: Response, next: NextFunction) {
 // ── Sessions ─────────────────────────────────────────────────────────────────
 // GET: exclude IG batches when no explicit batchId given.
 // FACULTY included (scoped to own sessions inside the controller).
-router.get('/sessions', authorize('CLASS_TEACHER', 'IG_CLASS_TEACHER', 'HR_MANAGER', 'ADMIN', 'FACULTY'), excludeIGBatches, getSessions)
+router.get('/sessions', authorize('CLASS_TEACHER', 'IG_CLASS_TEACHER', 'HR_MANAGER', 'ADMIN', 'ACADEMICS', 'FACULTY'), excludeIGBatches, getSessions)
 router.post('/sessions', authorize('CLASS_TEACHER', 'HR_MANAGER', 'ADMIN'), createSession)
 router.post('/sessions/cancel', authorize('CLASS_TEACHER', 'HR_MANAGER', 'ADMIN'), cancelSession)
 router.patch('/sessions/:id/status', authorize('CLASS_TEACHER', 'HR_MANAGER', 'ADMIN'), updateSessionStatus)

@@ -18,6 +18,7 @@ import { SALARY_LABELS } from '@/lib/constants/features'
 export type Role =
   | 'ADMIN'
   | 'HR_MANAGER'
+  | 'ACADEMICS'
   | 'CLASS_TEACHER'
   | 'IG_CLASS_TEACHER'
   | 'IG_JOINT_TEACHER'
@@ -112,15 +113,15 @@ export const ROUTES: RouteMeta[] = [
   },
   {
     path: '/hr/reports', icon: 'report', title: 'Entries Report', navLabel: 'Entries Report', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'], parent: '/hr',
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], parent: '/hr',
   },
   {
     path: '/hr/reports/not-submitted', icon: 'inbox', title: 'Reports Not Submitted', navLabel: 'Not Submitted', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'], parent: '/hr/reports',
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], parent: '/hr/reports',
   },
   {
     path: '/hr/reports/no-class', icon: 'ban', title: 'No Class Days', navLabel: 'No Class Days', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'], parent: '/hr/reports',
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], parent: '/hr/reports',
   },
   {
     path: '/hr/reports/salary', icon: 'wallet', title: SALARY_LABELS.reports, navLabel: SALARY_LABELS.reports, section: 'HR',
@@ -129,7 +130,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/hr/reports/faculty-hours', icon: 'clock', title: 'Faculty Hours by Subject',
     navLabel: 'Faculty Hours', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'],
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'],
     parent: '/hr/reports',
   },
   {
@@ -141,13 +142,13 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/hr/reports/class-sessions', icon: 'school', title: 'Class Sessions Report',
     navLabel: 'Class Sessions', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'],
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'],
     parent: '/hr/reports',
   },
   {
     path: '/hr/reports/ig-sessions', icon: 'layers', title: 'IG Class Sessions Report',
     navLabel: 'IG Class Sessions', section: 'HR',
-    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'],
+    navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'],
     parent: '/hr/reports',
   },
   {

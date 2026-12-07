@@ -74,6 +74,7 @@ export const EVENT_ICON: Partial<Record<AuditEventType, IconName>> = {
 export const ROLE_LABEL: Record<string, string> = {
   ADMIN:                'Admin',
   HR_MANAGER:           'HR Manager',
+  ACADEMICS:            'Academics',
   ACADEMICS_MANAGER:    'Academics Mgr',
   IG_ACADEMICS_MANAGER: 'IG Academics Mgr',
   CLASS_TEACHER:        'Class Teacher',

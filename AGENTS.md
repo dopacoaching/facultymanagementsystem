@@ -30,7 +30,11 @@ Shared logic that is duplicated and must stay identical:
 
 ## Key business rules
 
-- Roles: ADMIN, HR_MANAGER, CLASS_TEACHER, IG_CLASS_TEACHER, FACULTY. The
+- Roles: ADMIN, HR_MANAGER, ACADEMICS, CLASS_TEACHER, IG_CLASS_TEACHER, FACULTY.
+  ACADEMICS (Dec 2026) is **view-only**: it opens the six entries-report screens under
+  `/hr/reports` (Entries, Not Submitted, No Class, Faculty Hours, Class + IG Sessions),
+  never sees pay/TA/accommodation, and every write endpoint refuses it. Its allowed
+  paths are listed in `client/src/app/hr/layout.tsx` (`ACADEMICS_PATHS`). The
   Academics Manager / IG Academics Manager roles were removed (Sept 2026);
   accounts still holding them are refused at login/SSO/refresh until reassigned.
 - **Salary is ON HOLD (Oct 2026):** only entries + reports are live. `SALARY_ENABLED`

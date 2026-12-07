@@ -18,7 +18,7 @@ function injectISBatchType(req: Request, _res: Response, next: NextFunction) {
 // FACULTY included (scoped to own sessions inside the controller).
 router.get(
   '/sessions',
-  authorize('IG_CLASS_TEACHER', 'CLASS_TEACHER', 'HR_MANAGER', 'ADMIN', 'FACULTY'),
+  authorize('IG_CLASS_TEACHER', 'CLASS_TEACHER', 'HR_MANAGER', 'ADMIN', 'ACADEMICS', 'FACULTY'),
   injectISBatchType,
   getSessions,
 )

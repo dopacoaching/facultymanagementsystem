@@ -76,6 +76,15 @@ const ROLE_NAV: Record<string, NavEntry[]> = {
     { href: '/hr/setup/chapters' },
     { href: '/hr/setup/teachers' },
   ],
+  // View-only: every entries report, no editing.
+  ACADEMICS: [
+    { href: '/hr/reports' },
+    { href: '/hr/reports/not-submitted' },
+    { href: '/hr/reports/no-class' },
+    { href: '/hr/reports/faculty-hours' },
+    { href: '/hr/reports/class-sessions' },
+    { href: '/hr/reports/ig-sessions' },
+  ],
   CLASS_TEACHER: [
     { href: '/coordinator' },
     { href: '/coordinator/history' },
@@ -117,6 +126,7 @@ function roleLabel(role: string | null): string {
   const map: Record<string, string> = {
     ADMIN:                'Admin',
     HR_MANAGER:           'HR Manager',
+    ACADEMICS:            'Academics',
     CLASS_TEACHER:        'Class Teacher',
     IG_CLASS_TEACHER:     'IG Class Teacher',
     IG_JOINT_TEACHER:     'IG Joint Entry',
