@@ -79,7 +79,6 @@ const notJoint = (rows: EntryRow[]) => rows.filter((r) => !r.isJoint)
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 /** Manually entered TA + accommodation (Rs) carried by these rows. */
-const sumAllow = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0) + (r.accommodation ?? 0), 0)
 const sumTa = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.ta ?? 0), 0)
 const sumAcc = (rows: EntryRow[]) => rows.reduce((t, r) => t + (r.accommodation ?? 0), 0)
 
@@ -239,12 +238,13 @@ function toTSV(rows: EntryRow[], totals: Map<string, number>, showPay: boolean, 
 /** One sheet laid out like the screen: a bold header row per group (with its entry
  *  count and total hours), that group's entries in date order, then a blank row.
  *  Loaded on demand so the xlsx writer stays out of the page's initial bundle. */
-async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, showAllow: boolean, campus = '', allowByFaculty: FacultyAllowTotal[] = []) {
+async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to: string, totals: Map<string, number>, showPay: boolean, showAllow: boolean, campus = '', allowByFaculty: FacultyAllowTotal[] = [], allowDays = 0) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser')
   const head = ['Date', 'Campus', 'Batch', 'Faculty', 'Faculty type', 'Subject', 'Chapter', 'Class mode', 'Entry type',
     'Start', 'End', 'Break entered (min)', 'Entered by', 'Time (h:mm)', 'Hours', 'Comment', 'Total so far (h:mm)', ...(showPay ? ['Pay (INR)'] : []), ...(showAllow ? ['TA (INR)', 'Accommodation (INR)'] : [])]
   const hm = (hours: number) => { const m = Math.round(hours * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` }
-  const text = (value: string | undefined) => ({ value: value || undefined, type: String })
+  // A leading = + - @ would make Excel read user-entered text as a formula: prefix it with '.
+  const text = (value: string | undefined) => ({ value: value ? value.replace(/^[=+\-@]/, "'$&") : undefined, type: String })
   const blank = () => head.map(() => null)
 
   const header = head.map((h) => ({ value: h, type: String, fontWeight: 'bold' as const }))
@@ -259,7 +259,7 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
       text(r.updatedByName),
       text(hm(r.durationHours)),
       { value: Math.round(r.durationHours * 100) / 100, type: Number, format: '0.00' },
-      text(r.comment ? r.comment.replace(/^[=+\-@]/, "'$&") : ''),
+      text(r.comment),
       text(hm(totals.get(r._id) ?? r.durationHours)),
       ...(showPay ? [r.pay == null && r.facultyType === 'TEMPORARY' ? text('Rate not set') : { value: r.pay ?? undefined, type: Number, format: '#,##0' }] : []),
       ...(showAllow ? [{ value: r.ta || undefined, type: Number, format: '#,##0' }, { value: r.accommodation || undefined, type: Number, format: '#,##0' }] : []),
@@ -319,18 +319,21 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
   }
   body.push(groupRow('Total', rows))
 
-  // Each faculty's TA and accommodation for the range, as entered by HR/Admin.
+  // Each faculty's TA and accommodation for the range, as entered by HR/Admin. Laid out from the
+  // Faculty column (D) so names and labels sit in columns wide enough for them.
   if (allowByFaculty.length) {
     const bold = (value: string | number | undefined, extra: object = {}) =>
       ({ value, type: typeof value === 'number' ? Number : String, fontWeight: 'bold' as const, backgroundColor: '#dbe4f5', ...extra })
-    const line = (cells: unknown[]) => { const r: unknown[] = blank(); cells.forEach((c, i) => { r[i] = c }); return r }
+    const FIRST = 3
+    const line = (cells: unknown[]) => { const r: unknown[] = blank(); cells.forEach((c, i) => { r[FIRST + i] = c }); return r }
     const money = (n: number, b = false) => (b ? bold(n, { format: '#,##0' }) : { value: n, type: Number, format: '#,##0' })
-    body.push(blank(), line([bold('TA & accommodation by faculty'), bold('Days'), bold('TA (INR)'), bold('Accommodation (INR)'), bold('Total (INR)')]))
+    body.push(blank(), line([{ value: 'TA & accommodation by faculty', type: String, fontWeight: 'bold' as const }]))
+    body.push(line([bold('Faculty'), bold('Days'), bold('TA (INR)'), bold('Accommodation (INR)'), bold('Total (INR)')]))
     for (const t of allowByFaculty) {
       body.push(line([text(t.name), { value: t.days, type: Number }, money(t.ta), money(t.accommodation), money(t.ta + t.accommodation)]))
     }
-    const sum = (k: 'days' | 'ta' | 'accommodation') => allowByFaculty.reduce((n, t) => n + t[k], 0)
-    body.push(line([bold('Total'), bold(sum('days')), money(sum('ta'), true), money(sum('accommodation'), true), money(sum('ta') + sum('accommodation'), true)]))
+    const sum = (k: 'ta' | 'accommodation') => allowByFaculty.reduce((n, t) => n + t[k], 0)
+    body.push(line([bold('All faculty'), bold(allowDays), money(sum('ta'), true), money(sum('accommodation'), true), money(sum('ta') + sum('accommodation'), true)]))
   }
 
   const columns = [12, 22, 18, 24, 14, 14, 30, 16, 11, 8, 8, 12, 18, 11, 9, 40, 14].map((width) => ({ width }))
@@ -485,6 +488,8 @@ export default function EntriesReportPage() {
   const allowTotal = shownAllowances.reduce((t, a) => t + a.ta + a.accommodation, 0)
   /** Per faculty: days, TA and accommodation over the range (follows the faculty type / faculty filters). */
   const allowByFaculty = useMemo(() => allowTotalsByFaculty(shownAllowances), [shownAllowances])
+  /** Calendar days with any TA / accommodation (several faculty on one day count once). */
+  const allowDays = useMemo(() => new Set(shownAllowances.map((a) => a.date)).size, [shownAllowances])
 
   async function clearAllowance(a: AllowanceRow) {
     if (!accessToken || !window.confirm(`Remove ${a.facultyName}'s TA / accommodation on ${fmtDay(a.date)}?`)) return
@@ -562,7 +567,7 @@ export default function EntriesReportPage() {
       } else if (view === 'whole') {
         await downloadSimpleSheet(wholeSheet.head, wholeSheet.body, [12, 24, 14, 9, 12, 9, 50], `whole-days-report_${from}_to_${to}.xlsx`)
       } else {
-        await downloadExcel(rows, exportBy, from, to, totals, showPay, showAllow, campus, canDelete ? allowByFaculty : [])
+        await downloadExcel(rows, exportBy, from, to, totals, showPay, showAllow, campus, canDelete ? allowByFaculty : [], allowDays)
       }
     } catch {
       toast.error('Download failed', 'The Excel file could not be created.')
@@ -782,7 +787,7 @@ export default function EntriesReportPage() {
                 {allowByFaculty.length > 1 && (
                   <tr>
                     <td data-label="Faculty" className={s.strong}>All faculty</td>
-                    <td data-label="Days" className={`num ${s.strong}`} style={{ textAlign: 'right' }}>{shownAllowances.length}</td>
+                    <td data-label="Days" className={`num ${s.strong}`} style={{ textAlign: 'right' }} title="Calendar days with any TA or accommodation">{allowDays}</td>
                     <td data-label="TA" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowByFaculty.reduce((n, t) => n + t.ta, 0))}</td>
                     <td data-label="Accommodation" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowByFaculty.reduce((n, t) => n + t.accommodation, 0))}</td>
                     <td data-label="Total" className={`num ${s.nowrap} ${s.strong}`} style={{ textAlign: 'right' }}>{rupees(allowTotal)}</td>
@@ -965,7 +970,8 @@ export default function EntriesReportPage() {
           <p className={s.subline} style={{ marginTop: 'var(--space-3)' }}>
             Grand total: <strong className="mono">{rows.length}</strong> {rows.length === 1 ? 'entry' : 'entries'} · <strong className="mono">{formatHM(sumHours(rows))}</strong>
             {showPay && sumPay(rows) > 0 && <> · temporary faculty pay <strong className="mono">{rupees(sumPay(rows))}</strong></>}
-            {showAllow && sumAllow(rows) > 0 && <> · TA + accommodation <strong className="mono">{rupees(sumAllow(rows))}</strong></>}
+            {showAllow && sumTa(rows) > 0 && <> · TA <strong className="mono">{rupees(sumTa(rows))}</strong></>}
+            {showAllow && sumAcc(rows) > 0 && <> · accommodation <strong className="mono">{rupees(sumAcc(rows))}</strong></>}
           </p>
         </>
       )}
