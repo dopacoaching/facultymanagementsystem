@@ -1,6 +1,7 @@
 import { SyllabusChapter } from '@/lib/models/SyllabusChapter'
 import { ChapterOption } from '@/lib/models/ChapterOption'
 import { chapterSubjectOf } from '@/lib/constants/labSubjects'
+import { isOtherChapter } from '@/lib/utils/chapters'
 
 /** Lower-cased names of every chapter a subject offers: the syllabus plus those HR/Admin added. */
 async function allowedChapterNames(subject: string): Promise<Set<string>> {
@@ -13,18 +14,19 @@ async function allowedChapterNames(subject: string): Promise<Set<string>> {
 }
 
 /** Chapters (from a list of names) that the subject does not offer. Class teachers may only
- *  log listed chapters; HR/Admin add new ones on the Chapters page. */
+ *  log listed chapters, or "Other: <what was covered>"; HR/Admin add new ones on the Chapters page. */
 export async function unlistedChapters(subject: string, names: string[]): Promise<string[]> {
-  if (names.length === 0) return []
+  const listed = names.filter((n) => !isOtherChapter(n))
+  if (listed.length === 0) return []
   const allowed = await allowedChapterNames(subject)
-  return names.filter((n) => !allowed.has(n.toLowerCase()))
+  return listed.filter((n) => !allowed.has(n.toLowerCase()))
 }
 
 /** Same check for an edited chapter text, which is one chapter or several joined with ", ". */
 export async function unlistedInChapterText(subject: string, text: string): Promise<string[]> {
   const allowed = await allowedChapterNames(subject)
   if (allowed.has(text.trim().toLowerCase())) return []
-  return text.split(',').map((n) => n.trim()).filter((n) => n && !allowed.has(n.toLowerCase()))
+  return text.split(',').map((n) => n.trim()).filter((n) => n && !isOtherChapter(n) && !allowed.has(n.toLowerCase()))
 }
 
 export const unlistedChapterMessage = (subject: string, bad: string[]) =>

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { apiFetch } from '@/services/api'
 import { chapterSubjectOf } from '@/lib/constants/labSubjects'
 import s from './Log.module.css'
+import { OTHER_OPTION, OTHER_OPTION_LABEL, OtherChapterInput } from './OtherChapterInput'
 
 /** Subjects the syllabus endpoint knows; others (Psychology, Computer Science...) only have HR-added chapters. */
 const SYLLABUS_SUBJECTS = ['PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'BOTANY', 'ZOOLOGY', 'MATHS', 'ENGLISH', 'MALAYALAM', 'ARABIC']
@@ -48,11 +49,12 @@ interface ChaptersFieldProps {
   onChange: (v: string[]) => void
 }
 
-/** Multi-select chapter picker. Only chapters on the subject's list can be chosen; new ones
- *  are added by HR/Admin on the Chapters page. */
+/** Multi-select chapter picker. Chapters on the subject's list, or "Other" with a typed
+ *  description of what was covered; new list chapters are added by HR/Admin on the Chapters page. */
 export function ChaptersField({ subject, accessToken, value, onChange }: ChaptersFieldProps) {
   const id = useId()
   const { options, loading } = useChapterOptions(subject, accessToken)
+  const [otherOpen, setOtherOpen] = useState(false)
 
   const available = options.filter((o) => !value.includes(o))
   const noList = !!subject && !loading && options.length === 0
@@ -81,8 +83,11 @@ export function ChaptersField({ subject, accessToken, value, onChange }: Chapter
         id={id}
         className="input"
         value=""
-        disabled={!subject || loading || available.length === 0}
-        onChange={(e) => { if (e.target.value) onChange([...value, e.target.value]) }}
+        disabled={!subject || loading}
+        onChange={(e) => {
+          if (e.target.value === OTHER_OPTION) setOtherOpen(true)
+          else if (e.target.value) onChange([...value, e.target.value])
+        }}
       >
         <option value="">
           {!subject ? 'Select a subject first'
@@ -93,11 +98,19 @@ export function ChaptersField({ subject, accessToken, value, onChange }: Chapter
             : '— select a chapter —'}
         </option>
         {available.map((name) => <option key={name} value={name}>{name}</option>)}
+        <option value={OTHER_OPTION}>{OTHER_OPTION_LABEL}</option>
       </select>
+      {otherOpen && (
+        <OtherChapterInput
+          existing={value}
+          onAdd={(name) => { onChange([...value, name]); setOtherOpen(false) }}
+          onCancel={() => setOtherOpen(false)}
+        />
+      )}
       {noList ? (
-        <span className="help-text">No chapters are set up for this subject. Ask HR to add them before pushing this class.</span>
+        <span className="help-text">No chapters are set up for this subject yet. Pick &ldquo;Other&rdquo; and type what was covered, or ask HR to add the chapters.</span>
       ) : (
-        <span className="help-text">Add every chapter this class covered. A missing chapter must be added by HR.</span>
+        <span className="help-text">Add every chapter this class covered. Not on the list? Pick &ldquo;Other&rdquo; and type what was covered.</span>
       )}
     </div>
   )

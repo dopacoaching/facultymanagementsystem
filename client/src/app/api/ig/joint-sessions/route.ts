@@ -10,7 +10,7 @@ import { unlistedChapters, unlistedChapterMessage } from '@/lib/services/chapter
 import { writeAuditLog } from '@/lib/services/salary/audit'
 import { getIgCampusNames } from '@/lib/utils/coordinatorCampus'
 import { chapterSubjectOf } from '@/lib/constants/labSubjects'
-import { normalizeChapters, joinChapters } from '@/lib/utils/chapters'
+import { normalizeChapters, joinChapters, isOtherChapter } from '@/lib/utils/chapters'
 import { normalizeComment } from '@/lib/utils/teacherEdit'
 
 /** Shown as "Entered by" on every joint entry — the login is held by one person. */
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
 
     // Mark the chapters taught for every batch that sat the class.
     for (const bOid of batchOids) {
-      for (const chapterName of chapterList) {
+      for (const chapterName of chapterList.filter((n) => !isOtherChapter(n))) {
         await BatchChapter.findOneAndUpdate(
           { batchId: bOid, subject: chapterSubjectOf(subject), chapterName },
           {

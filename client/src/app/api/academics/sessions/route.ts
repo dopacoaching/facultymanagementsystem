@@ -19,7 +19,7 @@ import { resolveCoordinatorCampusName } from '@/lib/utils/coordinatorCampus'
 import { isEntryType, shootHours, usesFullBreak } from '@/lib/constants/entryTypes'
 import { fullBreakHours } from '@/lib/utils/sessionHours'
 import { normalizeComment } from '@/lib/utils/teacherEdit'
-import { normalizeChapters, joinChapters } from '@/lib/utils/chapters'
+import { normalizeChapters, joinChapters, isOtherChapter } from '@/lib/utils/chapters'
 import { unlistedChapters, unlistedChapterMessage } from '@/lib/services/chapterRules'
 
 function isCoordinator(role: string): boolean {
@@ -387,7 +387,9 @@ export async function POST(req: NextRequest) {
     // Auto-mark chapter as facultyClassDone; attach syllabus link if provided
     // (only meaningful when a chapter was given AND a batch is known — campus-only
     // Push Board entries don't participate in the chapters/syllabus workflow)
-    if (chapter && batchOid) {
+    // "Other: ..." is not a syllabus chapter, so it marks nothing as taught.
+    const syllabusChapters = chapterList.filter((n) => !isOtherChapter(n))
+    if (syllabusChapters.length && batchOid) {
       const normSubject = chapterSubjectOf(subject)
       const bcSet: Record<string, unknown> = {
         facultyClassDone:   true,
@@ -398,12 +400,12 @@ export async function POST(req: NextRequest) {
       if (resolvedSyllabus)     bcSet.scheduledMonth    = resolvedSyllabus.scheduledMonth
       if (resolvedSyllabus)     bcSet.totalVideos       = resolvedSyllabus.totalVideos
 
-      for (const chapterName of chapterList) {
+      for (const chapterName of syllabusChapters) {
         await BatchChapter.findOneAndUpdate(
           { batchId: batchOid, subject: normSubject, chapterName },
           {
             // The syllabus link only makes sense for a single chapter.
-            $set: chapterList.length === 1 ? bcSet : { facultyClassDone: true, facultyClassDoneAt: date, sessionId: session._id },
+            $set: syllabusChapters.length === 1 ? bcSet : { facultyClassDone: true, facultyClassDoneAt: date, sessionId: session._id },
             $setOnInsert: { chapterOrder: 0, videoComplete: false },
           },
           { upsert: true }

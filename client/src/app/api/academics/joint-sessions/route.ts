@@ -12,7 +12,7 @@ import { unlistedChapters, unlistedChapterMessage } from '@/lib/services/chapter
 import { writeAuditLog } from '@/lib/services/salary/audit'
 import { chapterSubjectOf } from '@/lib/constants/labSubjects'
 import { JOINT_REPEATER_CAMPUSES, JOINT_REPEATER_ENTERED_BY } from '@/lib/constants/jointCampuses'
-import { normalizeChapters, joinChapters } from '@/lib/utils/chapters'
+import { normalizeChapters, joinChapters, isOtherChapter } from '@/lib/utils/chapters'
 import { normalizeComment } from '@/lib/utils/teacherEdit'
 
 const CLASS_MODES = ['ONLINE', 'OFFLINE', 'ONLINE_DOUBT_CLEARANCE', 'OFFLINE_DOUBT_CLEARANCE'] as const
@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
 
     // Campus entries mark the chapters taught on the primary batch only.
     if (batchOids[0]) {
-      for (const chapterName of chapterList) {
+      for (const chapterName of chapterList.filter((n) => !isOtherChapter(n))) {
         await BatchChapter.findOneAndUpdate(
           { batchId: batchOids[0], subject: chapterSubjectOf(subject), chapterName },
           {

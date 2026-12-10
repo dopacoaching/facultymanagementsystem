@@ -14,7 +14,7 @@ import { writeAuditLog } from '@/lib/services/salary/audit'
 import { isVideoFirstBatch } from '@/lib/utils/batchUtils'
 import { dayRangeFilter } from '@/lib/utils/dateRange'
 import { normalizeComment } from '@/lib/utils/teacherEdit'
-import { normalizeChapters, joinChapters } from '@/lib/utils/chapters'
+import { normalizeChapters, joinChapters, isOtherChapter } from '@/lib/utils/chapters'
 import { unlistedChapters, unlistedChapterMessage } from '@/lib/services/chapterRules'
 
 function isCoordinator(role: string): boolean {
@@ -250,7 +250,7 @@ export async function POST(req: NextRequest) {
 
     // Auto-mark chapter as facultyClassDone - for every batch that sat the class
     for (const bOid of [batchOid, ...extraBatchOids]) {
-      for (const chapterName of chapterList) {
+      for (const chapterName of chapterList.filter((n) => !isOtherChapter(n))) {
         await BatchChapter.findOneAndUpdate(
           { batchId: bOid, subject: chapterSubjectOf(subject), chapterName },
           {
