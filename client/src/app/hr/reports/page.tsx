@@ -360,6 +360,8 @@ export default function EntriesReportPage() {
   const [classMode, setClassMode] = useState('')
   /** '' = all entries; the joint options pick all, IG-school or repeaters-campus joint classes; 'SINGLE' leaves joint classes out. */
   const [jointFilter, setJointFilter] = useState<'' | 'JOINT' | 'JOINT_IG' | 'JOINT_REP' | 'SINGLE'>('')
+  /** '' = everyone; CAMPUS = pushed by the campus logins; STAFF = pushed by HR/Admin from their Push Board. */
+  const [enteredBy, setEnteredBy] = useState<'' | 'CAMPUS' | 'STAFF'>('')
   /** Class days (entries) / No class markers / Whole days (every campus-day's status). */
   const [view, setView]       = useState<ReportView>('classes')
   /** One faculty of the chosen type; '' = all of that type. */
@@ -436,6 +438,7 @@ export default function EntriesReportPage() {
     setFrom(toLocalISO(start)); setTo(toLocalISO(now))
     setView('classes'); setGroup('campus'); setKind('ALL')
     setJointFilter('JOINT')
+    setEnteredBy('')
     setCampus(''); setFacultyId(''); setClassMode('')
   }
 
@@ -464,8 +467,9 @@ export default function EntriesReportPage() {
         case 'SINGLE':    return !r.isJoint
         default:          return true
       }
-    }),
-  [baseRows, classMode, jointFilter])
+    })
+    .filter((r) => !enteredBy || (enteredBy === 'STAFF') === r.byStaff),
+  [baseRows, classMode, jointFilter, enteredBy])
   const rows = useMemo(() => attachAllowances(filteredRows, allowances), [filteredRows, allowances])
 
   /** HR/Admin only (the server decides): a Pay column for temporary faculty, when the shown rows include any. */
@@ -710,6 +714,16 @@ export default function EntriesReportPage() {
                 <option value="JOINT_IG">IG joint classes</option>
                 <option value="JOINT_REP">Repeaters joint classes</option>
                 <option value="SINGLE">Without joint classes</option>
+              </select>
+            </div>
+          )}
+          {view === 'classes' && (
+            <div className={`form-group ${s.fieldWide}`}>
+              <label className="label" htmlFor="er-entered-by">Entered by</label>
+              <select id="er-entered-by" className="input" value={enteredBy} onChange={(e) => setEnteredBy(e.target.value as typeof enteredBy)}>
+                <option value="">Everyone</option>
+                <option value="CAMPUS">Campus entries</option>
+                <option value="STAFF">HR / Admin Push Board</option>
               </select>
             </div>
           )}

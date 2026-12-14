@@ -10,6 +10,8 @@ export interface EntryRow {
   campusNames: string[]
   /** One class taught to several IG schools at once. */
   isJoint: boolean
+  /** Pushed by an HR/Admin login from their Push Board (not by the campus). */
+  byStaff: boolean
   facultyId: string
   facultyName: string
   facultyType: string

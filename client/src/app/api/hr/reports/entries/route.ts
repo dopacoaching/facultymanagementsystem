@@ -6,6 +6,7 @@ import { SALARY_TEMPORARY_ENABLED } from '@/lib/constants/features'
 import { rateOn, type HourlyRateEntry } from '@/lib/utils/hourlyRate'
 import { Session } from '@/lib/models/Session'
 import { NoClassDay } from '@/lib/models/NoClassDay'
+import { User } from '@/lib/models/User'
 import { batchNameMap } from '@/lib/utils/batchNames'
 import { Batch } from '@/lib/models/Batch'
 import { Types } from 'mongoose'
@@ -70,7 +71,7 @@ export async function GET(req: NextRequest) {
           { batchId: { $in: igBatches.map((b) => b._id) } },
         ],
       })
-        .select('facultyId campusName batchId extraBatchIds jointIG jointCampuses subject chapter classMode sessionDate startTime endTime durationHours breakMinutes lunchBreakMinutes afternoonBreakMinutes updatedByName comment entryType')
+        .select('facultyId campusName batchId extraBatchIds jointIG jointCampuses subject chapter classMode sessionDate startTime endTime durationHours breakMinutes lunchBreakMinutes afternoonBreakMinutes updatedByName comment entryType loggedByUserId')
         .populate('facultyId', 'name type subject hourlyRate hourlyRateHistory')
         .sort({ sessionDate: 1 })
         .limit(MAX_ROWS)
@@ -88,6 +89,12 @@ export async function GET(req: NextRequest) {
 
     // What a temporary faculty is owed for each session (hours x the rate in force that day) — HR/Admin only.
     const showPay = SALARY_TEMPORARY_ENABLED && (payload.role === 'HR_MANAGER' || payload.role === 'ADMIN')
+
+    // Entries pushed by an HR/Admin login (their Push Board), told apart by who logged them.
+    const loggers = Array.from(new Set(sessions.map((s) => s.loggedByUserId ? String(s.loggedByUserId) : '').filter(Boolean)))
+    const staffLoggers = new Set(loggers.length
+      ? (await User.find({ _id: { $in: loggers.map((id) => new Types.ObjectId(id)) }, role: { $in: ['HR_MANAGER', 'ADMIN'] } }).select('_id').lean()).map((u) => String(u._id))
+      : [])
 
     const rows = sessions
       .filter((s) => s.facultyId && typeof s.facultyId === 'object' && (s.campusName || igBatchCampus.has(String(s.batchId))))
@@ -108,6 +115,7 @@ export async function GET(req: NextRequest) {
           campusName: campusNames.join(' + '),
           campusNames,
           isJoint: isJointSession(s),
+          byStaff: !!s.loggedByUserId && staffLoggers.has(String(s.loggedByUserId)),
           facultyId: f._id.toString(),
           facultyName: f.name,
           facultyType: f.type ?? '',
