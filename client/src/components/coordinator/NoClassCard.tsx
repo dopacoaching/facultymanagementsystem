@@ -23,12 +23,16 @@ export const OTHER = 'OTHER'
  * "No Class" marker for the coordinator's campus. A day with no entries and no
  * marker is red-flagged on the HR/Admin Entries Report, so days without any
  * teaching must be confirmed here.
+ *
+ * `staffCampus`: HR/Admin marking from their Push Board for this campus. There is
+ * no "Marked by" to pick — the server records their own login.
  */
-export function NoClassCard({ accessToken, teachers, batches = [] }: {
+export function NoClassCard({ accessToken, teachers, batches = [], staffCampus }: {
   accessToken: string
   teachers: string[]
   /** Campuses that run several batches: lets the teacher mark only some of them. */
   batches?: { _id: string; name: string }[]
+  staffCampus?: string
 }) {
   const toast = useToast()
   const today = todayLocal()
@@ -46,16 +50,22 @@ export function NoClassCard({ accessToken, teachers, batches = [] }: {
     { enabled: !!accessToken },
   )
 
+  // HR/Admin get every campus's markers back: show only this campus's.
+  const recentDays = (recent.data ?? []).filter((n) => !staffCampus || n.campusName === staffCampus)
+
   async function mark() {
     setError('')
     if (!date) { setError('Select the date'); return }
-    if (!by)   { setError('Select who is marking this'); return }
+    if (!staffCampus && !by) { setError('Select who is marking this'); return }
     if (!reasonKind) { setError('Select the reason'); return }
     const reason = reasonKind === OTHER ? otherReason.trim() : reasonKind
     if (!reason) { setError('Enter the reason for no class'); return }
     setSaving(true)
     try {
-      await markNoClass({ date, reason, markedByName: by, batchIds: batchIds.length ? batchIds : undefined }, accessToken)
+      await markNoClass({
+        date, reason, batchIds: batchIds.length ? batchIds : undefined,
+        ...(staffCampus ? { campusName: staffCampus } : { markedByName: by }),
+      }, accessToken)
       const which = batchIds.length ? batches.filter((b) => batchIds.includes(b._id)).map((b) => b.name).join(', ') : ''
       toast.success('Marked as No Class', `${fmtDay(date)} is recorded as a day with no class${which ? ` for ${which}` : ''}.`)
       setBatchIds([])
@@ -74,10 +84,16 @@ export function NoClassCard({ accessToken, teachers, batches = [] }: {
         <span className={s.noClassChevron}><Icon name="chevronDown" size={18} /></span>
       </summary>
       <div className={s.noClassBody}>
-        <p className={`${s.muted} ${s.lead}`}>
-          If no class was held at your campus on a day, mark it here. Otherwise the day shows as
-          &ldquo;report not submitted&rdquo; for HR. Marked by mistake? You can edit it from History for 24 hours; after that ask HR.
-        </p>
+        {staffCampus ? (
+          <p className={`${s.muted} ${s.lead}`}>
+            Mark a day with no class at {staffCampus}. It is recorded as marked by you. Remove a mistake from No Class Days.
+          </p>
+        ) : (
+          <p className={`${s.muted} ${s.lead}`}>
+            If no class was held at your campus on a day, mark it here. Otherwise the day shows as
+            &ldquo;report not submitted&rdquo; for HR. Marked by mistake? You can edit it from History for 24 hours; after that ask HR.
+          </p>
+        )}
 
         {error && (
           <div className="alert alert-warning" role="alert">
@@ -89,12 +105,14 @@ export function NoClassCard({ accessToken, teachers, batches = [] }: {
           <FormField label="Date" htmlFor="nc-date" required>
             <input id="nc-date" type="date" className="input" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
           </FormField>
-          <FormField label="Marked by" htmlFor="nc-by" required>
-            <select id="nc-by" className="input" value={by} onChange={(e) => setBy(e.target.value)}>
-              <option value="">— select —</option>
-              {teachers.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </FormField>
+          {!staffCampus && (
+            <FormField label="Marked by" htmlFor="nc-by" required>
+              <select id="nc-by" className="input" value={by} onChange={(e) => setBy(e.target.value)}>
+                <option value="">— select —</option>
+                {teachers.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </FormField>
+          )}
         </div>
         {batches.length > 1 && (
           <FormField label="Batches" htmlFor="nc-batches" hint="Tick only the batches that had no class. Leave all unticked if the whole campus had none.">
@@ -135,9 +153,9 @@ export function NoClassCard({ accessToken, teachers, batches = [] }: {
         {recent.status === 'error' && (
           <ErrorAlert message={recent.error?.message ?? ''} what="Couldn't load your No Class days" onRetry={recent.refetch} />
         )}
-        {(recent.data?.length ?? 0) > 0 && (
+        {recentDays.length > 0 && (
           <ul className={s.noClassList} aria-label="Recent No Class days">
-            {recent.data!.map((n) => (
+            {recentDays.map((n) => (
               <li key={n._id} className={s.noClassItem}>
                 <span className={s.noClassDay}>{fmtDay(n.day ?? toLocalISO(new Date(n.date)))}</span>
                 {n.batchIds?.length ? (

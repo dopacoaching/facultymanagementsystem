@@ -112,6 +112,10 @@ export const ROUTES: RouteMeta[] = [
     navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'], parent: '/hr',
   },
   {
+    path: '/hr/push-board', icon: 'send', title: 'Push Board', navLabel: 'Push Board', section: 'HR',
+    navRoles: ['HR_MANAGER', 'ADMIN'], roles: ['HR_MANAGER', 'ADMIN'], parent: '/hr',
+  },
+  {
     path: '/hr/reports', icon: 'report', title: 'Entries Report', navLabel: 'Entries Report', section: 'HR',
     navRoles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], roles: ['HR_MANAGER', 'ADMIN', 'ACADEMICS'], parent: '/hr',
   },

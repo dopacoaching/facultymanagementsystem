@@ -9,6 +9,7 @@ import { chapterSubjectOf } from '@/lib/constants/labSubjects'
 import { Batch, IBatch } from '@/lib/models/Batch'
 import { Faculty } from '@/lib/models/Faculty'
 import { supersedeNoClass } from '@/lib/services/noClass'
+import { isStaffRole, staffEntryName } from '@/lib/utils/staffEntry'
 import { BatchChapter } from '@/lib/models/BatchChapter'
 import { SyllabusChapter } from '@/lib/models/SyllabusChapter'
 import { writeAuditLog } from '@/lib/services/salary/audit'
@@ -242,6 +243,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // HR/Admin Push Board: any active campus (not an IG school); batches must be that campus's.
+    // "Entered by" is set to the HR/Admin login, never taken from the form.
+    let enteredBy: string | undefined = updatedByName || undefined
+    if (isStaffRole(payload.role) && campusName) {
+      const pc = await findPushCampusByName(campusName)
+      if (!pc || pc.kind !== 'CAMPUS') {
+        return withToken(json({ error: 'Select an active campus.' }, 400), refreshedToken)
+      }
+      if (batch && (!pc.batchCampusId || batch.campusId.toString() !== String(pc.batchCampusId))) {
+        return withToken(json({ error: 'That batch does not belong to the selected campus.' }, 400), refreshedToken)
+      }
+      enteredBy = staffEntryName(payload)
+    }
+
     // DUPLICATE SESSION CHECK — keyed by campus when present (Push Board, with or
     // without a batch), else by batch (legacy flow).
     // A faculty routinely teaches more than one class at the same campus on
@@ -357,7 +372,7 @@ export async function POST(req: NextRequest) {
       chapters:      chapterList.length > 1 ? chapterList : undefined,
       scheduledTime: scheduledTime || undefined,
       scheduledEndTime: scheduledEndTime || undefined,
-      updatedByName: updatedByName || undefined,
+      updatedByName: enteredBy,
       comment:       normalizeComment(comment) || undefined,
       startTime:     startTime  ?? undefined,
       endTime:       endTime    ?? undefined,

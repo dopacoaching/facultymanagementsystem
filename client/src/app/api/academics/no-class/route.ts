@@ -11,6 +11,7 @@ import { findPushCampusByName } from '@/lib/services/pushCampuses'
 import { countCampusSessionsOnDay, getTrackedCampusNames, resolveCoordinatorCampusName } from '@/lib/utils/coordinatorCampus'
 import { dayRangeFilter, parseLocalDate, toLocalISODate } from '@/lib/utils/dateRange'
 import { NOT_JOINT } from '@/lib/utils/jointSession'
+import { isStaffRole, staffEntryName } from '@/lib/utils/staffEntry'
 import { canTeacherEdit, EDIT_WINDOW_CLOSED_MESSAGE } from '@/lib/utils/teacherEdit'
 
 function isCoordinator(role: string): boolean {
@@ -153,7 +154,9 @@ export async function POST(req: NextRequest) {
         reason: check.reason,
         batchIds: check.batchOids.length ? check.batchOids : undefined,
         markedByUserId: new Types.ObjectId(payload.userId),
-        markedByName: typeof markedByName === 'string' && markedByName ? markedByName : undefined,
+        // HR/Admin marking from their Push Board: always their own login, never a typed name.
+        markedByName: isStaffRole(payload.role) ? staffEntryName(payload)
+          : typeof markedByName === 'string' && markedByName ? markedByName : undefined,
       })
       return withToken(json(doc, 201), refreshedToken)
     } catch (e) {

@@ -21,6 +21,11 @@ export async function getMyCampus(token: string): Promise<MyCampus> {
   return apiFetch<MyCampus>('/academics/my-campus', { token })
 }
 
+/** HR/Admin Push Board: every active campus and IG school. */
+export async function getPushBoardCampuses(token: string): Promise<MyCampus[]> {
+  return apiFetch<MyCampus[]>('/hr/push-board/campuses', { token })
+}
+
 export async function getCampuses(token: string): Promise<Campus[]> {
   return apiFetch<Campus[]>('/hr/campuses', { token })
 }

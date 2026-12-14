@@ -5,6 +5,8 @@ import { authenticate, authorize, json, withToken } from '@/lib/auth'
 import { Session } from '@/lib/models/Session'
 import { resolveExtraBatches } from '@/lib/utils/extraBatches'
 import { supersedeNoClass } from '@/lib/services/noClass'
+import { findIgPushCampus } from '@/lib/services/pushCampuses'
+import { isStaffRole, staffEntryName } from '@/lib/utils/staffEntry'
 import { Campus } from '@/lib/models/Campus'
 import { Batch, IBatch } from '@/lib/models/Batch'
 import { attachBatchNames } from '@/lib/utils/batchNames'
@@ -108,7 +110,7 @@ export async function POST(req: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const { payload, refreshedToken } = auth
 
-    const forbidden = authorize(payload, 'IG_CLASS_TEACHER', 'CLASS_TEACHER', 'ADMIN')
+    const forbidden = authorize(payload, 'IG_CLASS_TEACHER', 'CLASS_TEACHER', 'HR_MANAGER', 'ADMIN')
     if (forbidden) return withToken(forbidden, refreshedToken)
 
     const {
@@ -183,6 +185,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // HR/Admin Push Board: the batch must belong to an active IG school; "Entered by" is the HR/Admin login.
+    let enteredBy: string | undefined = updatedByName ?? undefined
+    if (isStaffRole(payload.role)) {
+      if (!(await findIgPushCampus(batch.campusId.toString()))) {
+        return withToken(json({ error: 'That batch does not belong to an active IG school.' }, 400), refreshedToken)
+      }
+      enteredBy = staffEntryName(payload)
+    }
+
     // DUPLICATE SESSION CHECK — keyed by session slot when given, else by start
     // time (Push Board), so several sessions per day in one batch are allowed.
     const dup = await Session.findOne({
@@ -235,7 +246,7 @@ export async function POST(req: NextRequest) {
       breakMinutes:          breakMinutes          ?? undefined,
       lunchBreakMinutes:     lunchBreakMinutes     ?? undefined,
       afternoonBreakMinutes: afternoonBreakMinutes ?? undefined,
-      updatedByName: updatedByName ?? undefined,
+      updatedByName: enteredBy,
       comment:       normalizeComment(comment) || undefined,
       durationHours: Number(durationHours),
       sessionDate:   date,
