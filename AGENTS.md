@@ -57,3 +57,11 @@ Shared logic that is duplicated and must stay identical:
   `/api/auth`.
 - ObjectId params are validated before queries; whitelisted field picks
   prevent mass assignment on Faculty/Contract/User updates.
+
+## Temporary: CPU per route (Dec 2026)
+
+`client/src/instrumentation.ts` installs `client/src/lib/requestTiming.ts`: every request the server
+handles (API routes and page renders) logs `[timing] GET /api/... 200 cpu=12ms wall=80ms` and adds to
+per-day, per-route totals in the `request_timings` collection (expire after 35 days), because Vercel
+Hobby has no per-route CPU view and keeps logs 1 hour. Report: `npx tsx scripts/timing-report.ts 7`
+(from `client/`). Remove the three files once the heavy routes are known.
