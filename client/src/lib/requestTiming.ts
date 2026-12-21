@@ -3,13 +3,20 @@
 // per-day, per-route total in the `request_timings` collection (Vercel Hobby keeps logs only
 // 1 hour). Totals expire by themselves after 35 days. Read them with
 // `npx tsx scripts/timing-report.ts` (from client/). Installed from src/instrumentation.ts;
-// remove both files and the script when done.
+// remove both files, the script and the three @opentelemetry packages when done.
 //
-// No route file is touched: this times requests where Node's HTTP server hands them to Next.js.
+// No route file is touched: Next.js reports every request it handles as an OpenTelemetry
+// "span" (named "GET /api/x/[id]" once the route is known). This registers a minimal tracer
+// that keeps only those request spans, and times them.
 // CPU is process.cpuUsage() around the request: while two requests overlap on one instance
 // (Fluid compute), each counts the other's CPU too, so totals run a little high. "(cold start)"
 // is the CPU an instance used starting up before its first request.
-import http from 'node:http'
+import { context, trace, type Context, type Attributes } from '@opentelemetry/api'
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import {
+  BasicTracerProvider, SamplingDecision,
+  type ReadableSpan, type Sampler, type SamplingResult, type Span, type SpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
 import mongoose from 'mongoose'
 
 export const COLLECTION = 'request_timings'
@@ -23,7 +30,7 @@ let flushing: Promise<void> | null = null
 let indexed = false
 let started = false
 
-/** /hr/faculty/6650...?_rsc=x -> /hr/faculty/:id, so one route is one row. */
+/** Fallback when Next.js didn't name the route: /hr/faculty/6650...?_rsc=x -> /hr/faculty/:id */
 export const routeOf = (url: string) => (url.split('?')[0]
   .replace(/\/[0-9a-f]{24}(?=\/|$)/gi, '/:id')
   .replace(/\/\d+(?=\/|$)/g, '/:n')) || '/'
@@ -69,37 +76,53 @@ function flush() {
   } catch { /* no request context */ }
 }
 
-function timeRequest(req: http.IncomingMessage, res: http.ServerResponse) {
-  const url = req.url ?? '/'
-  if (url.startsWith('/_next/static') || url.startsWith('/_next/webpack-hmr') || url === '/favicon.ico') return
-  if (!started) {
-    started = true
-    const cold = ms(process.cpuUsage())
-    console.log(`[timing] (cold start) cpu=${cold}ms`)
-    add('(cold start)', cold, 0)
-  }
-  const cpu0 = process.cpuUsage()
-  const t0 = process.hrtime.bigint()
-  res.once('finish', () => {
-    const route = `${req.method} ${routeOf(url)}`
-    const cpuMs = ms(process.cpuUsage(cpu0))
-    const wallMs = Math.round(Number(process.hrtime.bigint() - t0) / 1e6)
-    console.log(`[timing] ${route} ${res.statusCode} cpu=${cpuMs}ms wall=${wallMs}ms`)
-    add(route, cpuMs, wallMs)
-  })
-  flush()
+/** Record only the outermost span of each request; Next.js's inner spans stay no-ops (no cost). */
+const requestsOnly: Sampler = {
+  shouldSample: (ctx: Context): SamplingResult => ({
+    decision: trace.getSpan(ctx) ? SamplingDecision.NOT_RECORD : SamplingDecision.RECORD,
+  }),
+  toString: () => 'requestsOnly',
 }
 
-/** Time every request any Node HTTP server in this process receives. Never throws into a request. */
-export function installRequestTiming() {
-  const proto = http.Server.prototype as unknown as { emit: (...a: unknown[]) => boolean; __timed?: boolean }
-  if (proto.__timed) return
-  proto.__timed = true
-  const emit = proto.emit
-  proto.emit = function (this: unknown, ...args: unknown[]) {
-    if (args[0] === 'request') {
-      try { timeRequest(args[1] as http.IncomingMessage, args[2] as http.ServerResponse) } catch { /* never break a request */ }
+const cpuAtStart = new WeakMap<object, NodeJS.CpuUsage>()
+
+const timer: SpanProcessor = {
+  onStart(span: Span) {
+    if (!started) {
+      started = true
+      const cold = ms(process.cpuUsage())
+      console.log(`[timing] (cold start) cpu=${cold}ms`)
+      add('(cold start)', cold, 0)
     }
-    return emit.apply(this, args)
+    cpuAtStart.set(span, process.cpuUsage())
+    flush()
+  },
+  onEnd(span: ReadableSpan) {
+    const cpu0 = cpuAtStart.get(span)
+    if (!cpu0) return
+    const a: Attributes = span.attributes
+    const method = String(a['http.method'] ?? '')
+    // Named "GET /api/x/[id]" (or "RSC GET /hr/..." for page navigations) once the route is known
+    // (API routes are named after their file: "\api\x\route" on Windows, "/api/x/route" on Linux)
+    const route = a['next.route']
+      ? span.name.replace(/\\/g, '/').replace(/\/(route|page)$/, '')
+      : `${method} ${routeOf(String(a['http.target'] ?? span.name))}`
+    const cpuMs = ms(process.cpuUsage(cpu0))
+    const wallMs = Math.round(span.duration[0] * 1e3 + span.duration[1] / 1e6)
+    console.log(`[timing] ${route} ${a['http.status_code'] ?? ''} cpu=${cpuMs}ms wall=${wallMs}ms`)
+    add(route, cpuMs, wallMs)
+  },
+  forceFlush: async () => {},
+  shutdown: async () => {},
+}
+
+/** Register the tracer once per server instance. Never throws into the app. */
+export function installRequestTiming() {
+  try {
+    const provider = new BasicTracerProvider({ sampler: requestsOnly, spanProcessors: [timer] })
+    context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+    trace.setGlobalTracerProvider(provider)
+  } catch (err) {
+    console.warn(`[timing] not installed: ${(err as Error).message}`)
   }
 }

@@ -60,8 +60,9 @@ Shared logic that is duplicated and must stay identical:
 
 ## Temporary: CPU per route (Dec 2026)
 
-`client/src/instrumentation.ts` installs `client/src/lib/requestTiming.ts`: every request the server
+`client/src/instrumentation.ts` installs `client/src/lib/requestTiming.ts`, which receives Next.js's own
+OpenTelemetry request spans (three `@opentelemetry/*` packages): every request the server
 handles (API routes and page renders) logs `[timing] GET /api/... 200 cpu=12ms wall=80ms` and adds to
 per-day, per-route totals in the `request_timings` collection (expire after 35 days), because Vercel
 Hobby has no per-route CPU view and keeps logs 1 hour. Report: `npx tsx scripts/timing-report.ts 7`
-(from `client/`). Remove the three files once the heavy routes are known.
+(from `client/`). Remove the three files and the `@opentelemetry/*` packages once the heavy routes are known.
