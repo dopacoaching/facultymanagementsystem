@@ -37,7 +37,8 @@ export default function IGJointEntryPage() {
   const schools = options.data?.schools ?? []
   const faculty = options.data?.faculty ?? []
 
-  const [form, setForm] = useState<FormState>(EMPTY_FORM())
+  // The date starts empty: pick the day the class was taught (a pre-filled "today" was often left as is).
+  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY_FORM(), sessionDate: '' }))
   const [saving, setSaving] = useState(false)
   const [validationError, setValidationError] = useState('')
   const validationRef = useRef<HTMLDivElement>(null)
@@ -59,7 +60,7 @@ export default function IGJointEntryPage() {
       if (key === 'subject' && prev.subject !== value) updated.chapters = []
       if (key === 'month') {
         // Keep the date if it is still in the new month; otherwise land on a day that can be picked.
-        updated.sessionDate = dateForMonth(prev.sessionDate, value as string)
+        updated.sessionDate = prev.sessionDate ? dateForMonth(prev.sessionDate, value as string) : ''
       }
       return updated
     })
@@ -70,7 +71,7 @@ export default function IGJointEntryPage() {
   function validate(): string | null {
     if (!form.facultyId) return 'Select the faculty who took the class'
     if (!isMonthValue(form.month)) return 'Select a valid month & year'
-    if (!form.sessionDate) return 'Select the date'
+    if (!form.sessionDate) return 'Select the date the class was taught'
     if (form.sessionDate < dateBounds.min || form.sessionDate > dateBounds.max) return 'The date must be inside the selected month, and not in the future'
     if (!form.subject.trim()) return 'Subject is required'
     if (schoolsPicked < 2) return 'Tick batches from at least two IG schools'
@@ -154,7 +155,7 @@ export default function IGJointEntryPage() {
                   <input id="jc-month" type="month" className="input" value={form.month} max={todayLocal().slice(0, 7)}
                     onChange={(e) => setField('month', e.target.value)} />
                 </FormField>
-                <FormField label="Date" htmlFor="jc-date" required>
+                <FormField label="Date" htmlFor="jc-date" required hint="The day the class was taught">
                   <input id="jc-date" type="date" className="input" value={form.sessionDate} min={dateBounds.min} max={dateBounds.max}
                     disabled={!isMonthValue(form.month)} onChange={(e) => setField('sessionDate', e.target.value)} />
                 </FormField>
