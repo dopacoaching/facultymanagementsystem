@@ -17,7 +17,7 @@ export function toLocalISO(d: Date): string {
 
 /** Start of a history list's default range: the 1st of this month, or a week back if that is earlier —
  *  so on the 1st the last days of the previous month (still editable) are not hidden. */
-export function defaultHistoryFrom(now: Date = new Date()): string {
+export function defaultHistoryFrom(now: Date = indiaNow()): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)
   return toLocalISO(weekAgo < monthStart ? weekAgo : monthStart)
@@ -31,6 +31,13 @@ export const APP_TIME_ZONE = 'Asia/Kolkata'
 export function indiaDay(v: Date | string): string {
   // en-CA formats as YYYY-MM-DD.
   return new Date(v).toLocaleDateString('en-CA', { timeZone: APP_TIME_ZONE })
+}
+
+/** A Date whose year / month / day are India's today (at local noon), for calendar maths such as
+ *  "1st of this month" or "30 days back". Not a real point in time — never use it for clock times. */
+export function indiaNow(): Date {
+  const [y, m, d] = indiaDay(new Date()).split('-').map(Number)
+  return new Date(y, m - 1, d, 12)
 }
 
 /** Today's date as YYYY-MM-DD in India time — the same on every device. */

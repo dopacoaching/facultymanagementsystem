@@ -7,7 +7,7 @@ import type { Faculty, SalaryResult } from '@/types'
 import { ErrorAlert } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { MONTHS, printSalarySlip, SalaryControls, SalaryResultCard } from '@/components/hr/salary'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 import { SalaryOnHold } from '@/components/ui/SalaryOnHold'
 import { SALARY_ENABLED, SALARY_TEMPORARY_ENABLED, SALARY_LABELS } from '@/lib/constants/features'
 import { Icon } from '@/components/ui/Icon'
@@ -25,10 +25,10 @@ function SalaryPageInner() {
 
   const [faculty, setFaculty]       = useState<Faculty[]>([])
   const [selectedId, setSelectedId] = useState('')
-  const [month, setMonth]           = useState(new Date().getMonth() + 1)
-  const [year, setYear]             = useState(new Date().getFullYear())
+  const [month, setMonth]           = useState(indiaNow().getMonth() + 1)
+  const [year, setYear]             = useState(indiaNow().getFullYear())
   const [from, setFrom]             = useState(() => {
-    const now = new Date()
+    const now = indiaNow()
     return toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1))
   })
   const [to, setTo]                 = useState(() => todayLocal())

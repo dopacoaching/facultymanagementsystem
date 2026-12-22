@@ -7,13 +7,13 @@ import { ErrorAlert, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { Icon } from '@/components/ui/Icon'
 import rs from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 import { FlagIcon, fmtDay, isSunday, monthRange } from '@/components/hr/reports/reportShared'
 
 /** Past days where a campus pushed no entry and did not mark "No Class". */
 export default function NotSubmittedPage() {
   const { accessToken } = useAppSelector((s) => s.auth)
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo]     = useState(todayLocal())
   const [report, setReport]   = useState<EntriesReport | null>(null)

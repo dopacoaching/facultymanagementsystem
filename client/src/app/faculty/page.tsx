@@ -1,5 +1,5 @@
 'use client'
-import { sessionDay } from '@/utils/date'
+import { sessionDay, indiaNow } from '@/utils/date'
 import { useEffect, useState } from 'react'
 import { useAppSelector } from '@/store/hooks'
 import { getAll as getSessions } from '@/services/session.service'
@@ -16,7 +16,7 @@ import {
 export default function FacultyDashboard() {
   const { accessToken, facultyId } = useAppSelector((s) => s.auth)
 
-  const now   = new Date()
+  const now   = indiaNow()
   const month = now.getMonth() + 1
   const year  = now.getFullYear()
 

@@ -7,7 +7,7 @@ import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { Icon } from '@/components/ui/Icon'
 import rs from '@/components/hr/reports/Reports.module.css'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO, sessionDay, todayLocal } from '@/utils/date'
+import { toLocalISO, sessionDay, todayLocal, indiaNow } from '@/utils/date'
 import { fmtDay } from '@/components/hr/reports/reportShared'
 
 /** The calendar day of a marker (server-formatted; falls back to the browser's reading). */
@@ -19,7 +19,7 @@ export default function NoClassReportPage() {
   const { accessToken, role } = useAppSelector((s) => s.auth)
   const canEdit = role === 'HR_MANAGER' || role === 'ADMIN'
   const toast = useToast()
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo] = useState(todayLocal())
   const [rows, setRows] = useState<NoClassDoc[]>([])

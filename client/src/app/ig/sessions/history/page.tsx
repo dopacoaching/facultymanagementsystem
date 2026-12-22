@@ -4,7 +4,7 @@ import { useAppSelector } from '@/store/hooks'
 import { getAll } from '@/services/ig-session.service'
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
-import { defaultHistoryFrom, fmtSessionDate, todayLocal } from '@/utils/date'
+import { defaultHistoryFrom, fmtSessionDate, todayLocal, indiaNow } from '@/utils/date'
 import type { Session } from '@/types'
 import { useCampusTeacherInfo } from '@/hooks/useCampusTeacherInfo'
 import { EditOwnEntry } from '@/components/coordinator/EditOwnEntry'
@@ -32,7 +32,7 @@ function formatHM(durationHours: number): string {
 export default function IGSessionHistoryPage() {
   const { accessToken } = useAppSelector((s) => s.auth)
   const [sessions, setSessions] = useState<Session[]>([])
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(defaultHistoryFrom(now))
   const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)

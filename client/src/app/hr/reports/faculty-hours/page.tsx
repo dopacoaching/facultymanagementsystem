@@ -5,7 +5,7 @@ import { getFacultyHoursBySubject, type SubjectHoursRanking } from '@/services/s
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import rs from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 
 const TYPE_BADGE: Record<string, string> = {
   PERMANENT:   'badge-green',
@@ -79,7 +79,7 @@ function SubjectRankingCard({ ranking }: { ranking: SubjectHoursRanking }) {
 export default function FacultyHoursBySubjectPage() {
   const { accessToken } = useAppSelector((s) => s.auth)
   const [subjects, setSubjects] = useState<SubjectHoursRanking[]>([])
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)

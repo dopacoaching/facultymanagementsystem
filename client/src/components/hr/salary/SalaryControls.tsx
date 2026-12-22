@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Faculty } from '@/types'
 import { MONTHS } from './types'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, indiaNow } from '@/utils/date'
 import s from './Salary.module.css'
 
 type Mode = 'MONTH' | 'RANGE'
@@ -24,7 +24,7 @@ interface SalaryControlsProps {
 }
 
 function presetRange(key: 'thisWeek' | 'last7' | 'thisMonth' | 'lastMonth'): { from: string; to: string } {
-  const now = new Date()
+  const now = indiaNow()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   switch (key) {
     case 'thisWeek': {

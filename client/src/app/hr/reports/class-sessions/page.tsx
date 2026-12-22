@@ -14,7 +14,7 @@ import { usesFullBreak } from '@/lib/constants/entryTypes'
 import { CLASS_MODE_FILTERS, CLASS_MODE_LABELS, CLASS_MODE_ORDER } from '@/lib/constants/classModes'
 import { computeDuration, computeShootDuration } from '@/components/coordinator/log-session'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO, fmtSessionDate, todayLocal } from '@/utils/date'
+import { toLocalISO, fmtSessionDate, todayLocal, indiaNow } from '@/utils/date'
 import type { Session } from '@/types'
 
 function formatHM(durationHours: number): string {
@@ -42,7 +42,7 @@ export default function ClassSessionsPage() {
   const { accessToken, role } = useAppSelector((s) => s.auth)
   const toast = useToast()
   const [sessions, setSessions] = useState<Session[]>([])
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)

@@ -9,11 +9,12 @@ import { SalaryCheckForm, SalaryResultCard, MonthlyHoursHistoryCard } from '@/co
 import { SalaryOnHold } from '@/components/ui/SalaryOnHold'
 import { SALARY_ENABLED } from '@/lib/constants/features'
 import { Icon } from '@/components/ui/Icon'
+import { indiaNow } from '@/utils/date'
 
 function FacultySalaryPageInner() {
   const { accessToken, facultyId } = useAppSelector((s) => s.auth)
-  const [month, setMonth] = useState(new Date().getMonth() + 1)
-  const [year,  setYear]  = useState(new Date().getFullYear())
+  const [month, setMonth] = useState(indiaNow().getMonth() + 1)
+  const [year,  setYear]  = useState(indiaNow().getFullYear())
   const [result,  setResult]  = useState<SalaryResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState('')

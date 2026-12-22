@@ -14,7 +14,7 @@ import { time12 } from '@/lib/utils/time12'
 import { useToast } from '@/components/ui/Toast'
 import { Icon } from '@/components/ui/Icon'
 import s from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 import { FlagIcon, fmtDay, monthRange } from '@/components/hr/reports/reportShared'
 import { useActiveFaculty } from '@/hooks/useActiveFaculty'
 import {
@@ -343,7 +343,7 @@ async function downloadExcel(rows: EntryRow[], group: GroupBy, from: string, to:
 export default function EntriesReportPage() {
   const { accessToken, role } = useAppSelector((s) => s.auth)
   const toast = useToast()
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo]     = useState(todayLocal())
   const [report, setReport]   = useState<EntriesReport | null>(null)

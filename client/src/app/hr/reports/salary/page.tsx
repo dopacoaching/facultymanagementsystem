@@ -7,7 +7,7 @@ import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import {
   ReportRow, exportToCSV, ReportsSummaryStats, ReportsTable,
 } from '@/components/hr/reports'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 import { Icon } from '@/components/ui/Icon'
 import { SalaryOnHold } from '@/components/ui/SalaryOnHold'
 import { SALARY_ENABLED, SALARY_TEMPORARY_ENABLED, SALARY_LABELS } from '@/lib/constants/features'
@@ -15,7 +15,7 @@ import { SALARY_ENABLED, SALARY_TEMPORARY_ENABLED, SALARY_LABELS } from '@/lib/c
 function ReportsPageInner() {
   const { accessToken } = useAppSelector((s) => s.auth)
   const [rows, setRows] = useState<ReportRow[]>([])
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)

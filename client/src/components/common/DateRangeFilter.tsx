@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, indiaNow } from '@/utils/date'
 import s from './DateRangeFilter.module.css'
 
 type PresetKey = 'thisWeek' | 'last7' | 'thisMonth' | 'lastMonth' | 'thisYear'
@@ -17,7 +17,7 @@ interface DateRangeFilterProps {
 }
 
 function presetRange(key: PresetKey): { from: string; to: string } {
-  const now = new Date()
+  const now = indiaNow()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   switch (key) {
     case 'thisWeek': {

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getEntriesReport, type EntriesReport } from '@/services/entries.service'
 import { FlagIcon, fmtDay } from '@/components/hr/reports/reportShared'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { toLocalISO, todayLocal, indiaNow } from '@/utils/date'
 import s from './Entry.module.css'
 
 const LOOKBACK_DAYS = 30
@@ -13,7 +13,7 @@ export function NotSubmittedNotice({ accessToken, refreshKey }: { accessToken: s
   const [report, setReport] = useState<EntriesReport | null>(null)
 
   useEffect(() => {
-    const now = new Date()
+    const now = indiaNow()
     const from = toLocalISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOOKBACK_DAYS))
     let cancelled = false
     getEntriesReport(from, todayLocal(), accessToken, { missingOnly: true })

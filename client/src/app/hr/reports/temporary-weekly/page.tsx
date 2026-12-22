@@ -10,11 +10,11 @@ import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { useToast } from '@/components/ui/Toast'
 import { renderReportMessage } from '@/lib/constants/weeklyReportTemplate'
 import rs from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, indiaNow } from '@/utils/date'
 
 function lastWeek(): { from: string; to: string } {
   // Previous Monday to Sunday.
-  const now = new Date()
+  const now = indiaNow()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const dow = (today.getDay() + 6) % 7
   const start = new Date(today); start.setDate(today.getDate() - dow - 7)

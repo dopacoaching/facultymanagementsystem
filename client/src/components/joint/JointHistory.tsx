@@ -5,7 +5,7 @@ import { apiFetch } from '@/services/api'
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { fmtDay } from '@/components/hr/reports/reportShared'
-import { defaultHistoryFrom, todayLocal } from '@/utils/date'
+import { defaultHistoryFrom, todayLocal, indiaNow } from '@/utils/date'
 import { EditOwnEntry } from '@/components/coordinator/EditOwnEntry'
 import { editWindowRemainingMs, formatTimeLeft } from '@/lib/utils/teacherEdit'
 import type { Session } from '@/types'
@@ -32,7 +32,7 @@ export function JointHistory({ endpoint, subject, save }: {
   save: (sessionId: string, data: Record<string, unknown>, token: string) => Promise<unknown>
 }) {
   const { accessToken } = useAppSelector((s) => s.auth)
-  const now = new Date()
+  const now = indiaNow()
   const [from, setFrom] = useState(defaultHistoryFrom(now))
   const [to, setTo] = useState(todayLocal())
   const [rows, setRows] = useState<JointHistoryRow[]>([])

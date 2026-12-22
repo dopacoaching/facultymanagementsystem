@@ -1,4 +1,4 @@
-import { toLocalISO } from '@/utils/date'
+import { indiaNow, toLocalISO } from '@/utils/date'
 
 /** Helpers shared by the Entries Report and Reports Not Submitted pages. */
 
@@ -13,7 +13,7 @@ export function isSunday(iso: string): boolean {
 }
 
 /** First day to last day of a "YYYY-MM" month, never past today. */
-export function monthRange(ym: string, now: Date = new Date()): { from: string; to: string } {
+export function monthRange(ym: string, now: Date = indiaNow()): { from: string; to: string } {
   const [y, m] = ym.split('-').map(Number)
   const last = new Date(y, m, 0)
   return { from: toLocalISO(new Date(y, m - 1, 1)), to: toLocalISO(last > now ? now : last) }
