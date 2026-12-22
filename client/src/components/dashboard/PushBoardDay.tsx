@@ -4,7 +4,7 @@ import { useAppSelector } from '@/store/hooks'
 import { getEntriesReport, type EntriesReport } from '@/services/entries.service'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { ErrorAlert, EmptyState, SkeletonCard } from '@/components/ui/Skeleton'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { Icon } from '@/components/ui/Icon'
 import css from './Dashboard.module.css'
 
@@ -36,7 +36,7 @@ const isSunday = (iso: string) => parseISO(iso).getDay() === 0
  */
 export function PushBoardDay() {
   const { accessToken } = useAppSelector((s) => s.auth)
-  const todayISO = toLocalISO(new Date())
+  const todayISO = todayLocal()
   const [day, setDay] = useState(todayISO)
   const valid = !!day && day <= todayISO
 

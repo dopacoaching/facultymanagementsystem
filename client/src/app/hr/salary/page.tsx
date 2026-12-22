@@ -7,7 +7,7 @@ import type { Faculty, SalaryResult } from '@/types'
 import { ErrorAlert } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { MONTHS, printSalarySlip, SalaryControls, SalaryResultCard } from '@/components/hr/salary'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { SalaryOnHold } from '@/components/ui/SalaryOnHold'
 import { SALARY_ENABLED, SALARY_TEMPORARY_ENABLED, SALARY_LABELS } from '@/lib/constants/features'
 import { Icon } from '@/components/ui/Icon'
@@ -31,7 +31,7 @@ function SalaryPageInner() {
     const now = new Date()
     return toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1))
   })
-  const [to, setTo]                 = useState(() => toLocalISO(new Date()))
+  const [to, setTo]                 = useState(() => todayLocal())
   const [result, setResult]         = useState<SalaryResult | null>(null)
   const [loading, setLoading]       = useState(false)
   const [approving, setApproving]   = useState(false)

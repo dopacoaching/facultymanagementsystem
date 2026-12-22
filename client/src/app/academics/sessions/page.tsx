@@ -1,5 +1,5 @@
 'use client'
-import { todayLocal } from '@/utils/date'
+import { todayLocal, sessionDay } from '@/utils/date'
 import { useEffect, useState, useMemo } from 'react'
 import { useAppSelector } from '@/store/hooks'
 import { getAll, create, cancel } from '@/services/session.service'
@@ -120,8 +120,8 @@ export default function SessionsPage() {
   const filtered = useMemo(() => {
     let list = sessions
     if (statusFilter !== 'ALL')  list = list.filter((s) => s.status === statusFilter)
-    if (filterMonth > 0)         list = list.filter((s) => new Date(s.sessionDate).getMonth() + 1 === filterMonth)
-    if (filterYear  > 0)         list = list.filter((s) => new Date(s.sessionDate).getFullYear() === filterYear)
+    if (filterMonth > 0)         list = list.filter((s) => Number(sessionDay(s.sessionDate).slice(5, 7)) === filterMonth)
+    if (filterYear  > 0)         list = list.filter((s) => Number(sessionDay(s.sessionDate).slice(0, 4)) === filterYear)
     if (filterBatch)             list = list.filter((s) => s.batchId === filterBatch)
     if (search.trim()) {
       const q = search.trim().toLowerCase()
@@ -135,7 +135,7 @@ export default function SessionsPage() {
   }, [sessions, statusFilter, filterMonth, filterYear, filterBatch, search])
 
   const years = useMemo(() => {
-    const set = new Set(sessions.map((s) => new Date(s.sessionDate).getFullYear()))
+    const set = new Set(sessions.map((s) => Number(sessionDay(s.sessionDate).slice(0, 4))))
     return Array.from(set).sort((a, b) => b - a)
   }, [sessions])
 
@@ -197,7 +197,7 @@ export default function SessionsPage() {
       batchId:       s.batchId ?? '',
       subject:       s.subject,
       chapter:       s.chapter,
-      sessionDate:   s.sessionDate.slice(0, 10),
+      sessionDate:   sessionDay(s.sessionDate),
       durationHours: s.durationHours ?? 1,
     })
     setEditError('')

@@ -4,7 +4,7 @@ import { useAppSelector } from '@/store/hooks'
 import { getAll } from '@/services/ig-session.service'
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
-import { toLocalISO, defaultHistoryFrom } from '@/utils/date'
+import { defaultHistoryFrom, fmtSessionDate, todayLocal } from '@/utils/date'
 import type { Session } from '@/types'
 import { useCampusTeacherInfo } from '@/hooks/useCampusTeacherInfo'
 import { EditOwnEntry } from '@/components/coordinator/EditOwnEntry'
@@ -34,7 +34,7 @@ export default function IGSessionHistoryPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const now = new Date()
   const [from, setFrom] = useState(defaultHistoryFrom(now))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const { teacherNames, batches: campusBatches } = useCampusTeacherInfo(accessToken)
@@ -121,7 +121,7 @@ export default function IGSessionHistoryPage() {
                     return (
                       <tr key={x._id}>
                         <td data-label="Date" className={`${s.secondary} ${s.nowrap}`}>
-                          {new Date(x.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          {fmtSessionDate(x.sessionDate)}
                         </td>
                         <td data-label="Faculty" className={s.strong}>{facultyName}</td>
                         <td data-label="Subject" className={s.secondary}>{x.subject}</td>

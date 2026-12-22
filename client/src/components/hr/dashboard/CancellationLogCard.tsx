@@ -1,5 +1,6 @@
 import { Icon } from "@/components/ui/Icon"
 import type { DashboardData } from '@/services/salary.service'
+import { fmtSessionDate } from '@/utils/date'
 
 interface CancellationLogCardProps {
   cancellationLog: DashboardData['cancellationLog']
@@ -39,7 +40,7 @@ export function CancellationLogCard({ cancellationLog, periodLabel }: Cancellati
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div style={{ fontSize: '0.72rem', color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
-                    {new Date(c.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                    {fmtSessionDate(c.sessionDate, false)}
                   </div>
                   <div style={{
                     fontSize: '0.68rem', fontWeight: 700, marginTop: '0.15rem',

@@ -7,7 +7,7 @@ import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { ErrorAlert, EmptyState, SkeletonStats, SkeletonCard } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { Icon } from '@/components/ui/Icon'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { PushBoardDay } from './PushBoardDay'
 import { SubjectHours } from './SubjectHours'
 import css from './Dashboard.module.css'
@@ -66,7 +66,7 @@ interface Props {
 export function EntriesOverview({ leading }: Props) {
   const { accessToken } = useAppSelector((s) => s.auth)
   const now = new Date()
-  const todayISO = toLocalISO(now)
+  const todayISO = todayLocal()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
   const [to, setTo] = useState(todayISO)
 

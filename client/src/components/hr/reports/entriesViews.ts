@@ -1,5 +1,5 @@
 import type { EntriesReport, NoClassRow } from '@/services/entries.service'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 
 /** Which slice of the entries report is on screen — and in the Copy / Excel sheet. */
 export type ReportView = 'classes' | 'noclass' | 'whole'
@@ -23,7 +23,7 @@ export interface WholeDayRow {
 const dayKey = (campus: string, date: string) => `${campus}|${date}`
 
 /** Last day the Whole days view covers: the range end, capped at today. */
-export const wholeDaysEnd = (to: string) => { const today = toLocalISO(new Date()); return to < today ? to : today }
+export const wholeDaysEnd = (to: string) => { const today = todayLocal(); return to < today ? to : today }
 
 /** Rows grouped by campus. A joint class (several campuses or schools) is listed under EACH campus it
  *  covered, so every campus sees it; with `only` set, just that campus's group is built. Grand totals
@@ -45,7 +45,7 @@ export function groupByCampus<T extends { campusName: string; campusNames: strin
  *  No Class marker, or nothing submitted. Newest day first. The server's `missing` list is the
  *  source of truth for "Not submitted"; a day it says nothing about is never shown as missing. */
 export function buildWholeDays(report: EntriesReport, campus: string, from: string, to: string): WholeDayRow[] {
-  const today = toLocalISO(new Date())
+  const today = todayLocal()
   const campuses = report.campuses.filter((c) => !campus || c === campus)
 
   const classes = new Map<string, { n: number; h: number }>()

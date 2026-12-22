@@ -14,7 +14,7 @@ import { usesFullBreak } from '@/lib/constants/entryTypes'
 import { CLASS_MODE_FILTERS, CLASS_MODE_LABELS, CLASS_MODE_ORDER } from '@/lib/constants/classModes'
 import { computeDuration, computeShootDuration } from '@/components/coordinator/log-session'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, fmtSessionDate, todayLocal } from '@/utils/date'
 import type { Session } from '@/types'
 
 function formatHM(durationHours: number): string {
@@ -44,7 +44,7 @@ export default function ClassSessionsPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [modeFilter, setModeFilter] = useState('')
@@ -280,7 +280,7 @@ export default function ClassSessionsPage() {
                   <tr key={s._id}>
                     <td data-label="Faculty" className={rs.strong}>{facultyName}</td>
                     <td data-label="Date" className={`num ${rs.nowrap} ${rs.muted}`}>
-                      {new Date(s.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {fmtSessionDate(s.sessionDate)}
                     </td>
                     <td data-label="Subject" className={rs.muted}>{s.subject}</td>
                     <td data-label="Batch" className={rs.muted}>{s.batchNames?.length ? s.batchNames.join(', ') : '—'}</td>

@@ -7,11 +7,11 @@ import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { Icon } from '@/components/ui/Icon'
 import rs from '@/components/hr/reports/Reports.module.css'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, sessionDay, todayLocal } from '@/utils/date'
 import { fmtDay } from '@/components/hr/reports/reportShared'
 
 /** The calendar day of a marker (server-formatted; falls back to the browser's reading). */
-const dayOf = (r: NoClassDoc) => r.day ?? toLocalISO(new Date(r.date))
+const dayOf = (r: NoClassDoc) => r.day ?? sessionDay(r.date)
 
 /** HR/Admin view of every "No Class" marker campuses have recorded. Teachers cannot undo
  *  a marker, so HR edits the reason or removes it here. Academics sees the list read-only. */
@@ -21,7 +21,7 @@ export default function NoClassReportPage() {
   const toast = useToast()
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [rows, setRows] = useState<NoClassDoc[]>([])
   const [campus, setCampus] = useState('')
   const [loading, setLoading] = useState(false)

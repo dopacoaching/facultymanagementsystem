@@ -12,7 +12,7 @@ import rs from '@/components/hr/reports/Reports.module.css'
 import { EditIGSessionReportModal, formFromIGSession, EditIGSessionForm } from '@/components/hr/reports/EditIGSessionReportModal'
 import { computeDuration } from '@/components/coordinator/log-session'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, fmtSessionDate, todayLocal } from '@/utils/date'
 import type { Session } from '@/types'
 
 const SLOT_LABELS: Record<string, string> = {
@@ -42,7 +42,7 @@ export default function IGClassSessionsPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -236,7 +236,7 @@ export default function IGClassSessionsPage() {
                   <tr key={s._id} className={isCancelled ? rs.dim : undefined}>
                     <td data-label="Faculty" className={rs.strong}>{facultyName}</td>
                     <td data-label="Date" className={`num ${rs.nowrap} ${rs.muted}`}>
-                      {new Date(s.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {fmtSessionDate(s.sessionDate)}
                     </td>
                     <td data-label="Subject" className={rs.muted}>{s.subject}</td>
                     <td data-label="Batch" className={rs.muted}>{s.batchNames?.length ? s.batchNames.join(', ') : '—'}</td>

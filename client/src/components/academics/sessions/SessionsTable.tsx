@@ -4,6 +4,7 @@ import { SkeletonTable, EmptyState } from '@/components/ui/Skeleton'
 import { Icon } from '@/components/ui/Icon'
 import { BATCH_TYPE_BADGE, STATUS_BADGE } from './types'
 import s from './Sessions.module.css'
+import { fmtSessionDate } from '@/utils/date'
 
 function getBatchType(batchId: string, batches: Batch[]): string {
   return batches.find((b) => b._id === batchId)?.type ?? ''
@@ -72,7 +73,7 @@ export function SessionsTable({
                 <td data-label="Chapter" className={s.chapter}>{row.chapter}</td>
                 <td data-label="Hrs" className="num">{row.durationHours}</td>
                 <td data-label="Date" className={`mono ${s.date}`}>
-                  {new Date(row.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  {fmtSessionDate(row.sessionDate)}
                 </td>
                 <td data-label="Status">
                   <span className={`badge badge-dot ${STATUS_BADGE[row.status] ?? 'badge-gray'}`}>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/ui/Skeleton'
 import { ISession, STATUS_BADGE } from './types'
 import s from './Dashboard.module.css'
+import { fmtSessionDate } from '@/utils/date'
 
 interface RecentIGSessionsCardProps {
   sessions: ISession[]
@@ -29,7 +30,7 @@ export function RecentIGSessionsCard({ sessions }: RecentIGSessionsCardProps) {
                 <div className={s.rowSub}>
                   {(typeof x.facultyId === 'object' ? x.facultyId?.name : x.facultyId) ?? '—'}
                   {' · '}
-                  <span className="num">{new Date(x.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</span>
+                  <span className="num">{fmtSessionDate(x.sessionDate, false)}</span>
                 </div>
               </div>
               <span className={`badge ${STATUS_BADGE[x.status] ?? 'badge-gray'}`}>

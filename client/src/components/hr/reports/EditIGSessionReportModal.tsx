@@ -6,6 +6,7 @@ import { ChapterChips } from '@/components/coordinator/log-session/ChapterChips'
 import { CLASS_MODE_FILTERS } from '@/lib/constants/classModes'
 import { BatchPicker, type BatchChoice } from './BatchPicker'
 import { BreakRows, breaksFromMinutes, type BreaksInput } from '@/components/coordinator/log-session'
+import { sessionDay } from '@/utils/date'
 
 export interface EditIGSessionForm {
   facultyId: string
@@ -33,7 +34,7 @@ export function formFromIGSession(s: Session): EditIGSessionForm {
     startTime:     s.startTime ?? '',
     endTime:       s.endTime ?? '',
     breaks:        breaksFromMinutes(s.breakMinutes, s.lunchBreakMinutes, s.afternoonBreakMinutes),
-    sessionDate:   s.sessionDate.slice(0, 10),
+    sessionDate:   sessionDay(s.sessionDate),
   }
 }
 

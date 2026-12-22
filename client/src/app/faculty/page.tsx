@@ -1,4 +1,5 @@
 'use client'
+import { sessionDay } from '@/utils/date'
 import { useEffect, useState } from 'react'
 import { useAppSelector } from '@/store/hooks'
 import { getAll as getSessions } from '@/services/session.service'
@@ -49,8 +50,8 @@ export default function FacultyDashboard() {
   // sessions); the capped session list is only a fallback and the recent list.
   const thisMonthRow = hoursSummary?.months.find((m) => m.month === month && m.year === year)
   const completedFallback = sessions.filter((s) => {
-    const d = new Date(s.sessionDate)
-    return s.status === 'COMPLETED' && d.getMonth() + 1 === month && d.getFullYear() === year
+    const day = sessionDay(s.sessionDate)
+    return s.status === 'COMPLETED' && Number(day.slice(5, 7)) === month && Number(day.slice(0, 4)) === year
   })
   const completedCount = thisMonthRow?.sessionCount ?? completedFallback.length
   const totalHours = salary?.hoursLogged

@@ -3,6 +3,7 @@ import type { Session } from '@/types'
 import { EmptyState } from '@/components/ui/Skeleton'
 import { STATUS_BADGE } from './types'
 import s from './Dashboard.module.css'
+import { fmtSessionDate } from '@/utils/date'
 
 interface RecentSessionsCardProps {
   sessions: Session[]
@@ -35,7 +36,7 @@ export function RecentSessionsCard({ sessions }: RecentSessionsCardProps) {
                   </td>
                   <td data-label="Subject">{x.subject}</td>
                   <td data-label="Date" className="num" style={{ whiteSpace: 'nowrap' }}>
-                    {new Date(x.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                    {fmtSessionDate(x.sessionDate, false)}
                   </td>
                   <td data-label="Status">
                     <span className={`badge ${STATUS_BADGE[x.status] ?? 'badge-gray'}`}>

@@ -1,5 +1,6 @@
 import type { SalaryResult } from '@/types'
 import { SALARY_ENABLED } from '@/lib/constants/features'
+import { fmtSessionDate } from '@/utils/date'
 
 interface DashboardStatsProps {
   completedCount: number
@@ -16,7 +17,7 @@ export function DashboardStats({ completedCount, totalHours, allTimeHours, lastE
     { label: 'Hours This Month',       value: `${totalHours.toFixed(1)} hrs`,                         color: 'var(--color-text)' },
     { label: 'Total Hours (All Time)', value: allTimeHours != null ? `${allTimeHours.toFixed(1)} hrs` : '—', color: 'var(--color-text)' },
     { label: 'Last Entry',
-      value: lastEntry ? new Date(lastEntry).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—',
+      value: lastEntry ? fmtSessionDate(lastEntry, false) : '—',
       color: 'var(--color-text)' },
     ...(SALARY_ENABLED ? [{ label: 'Est. Salary',
       value: salary?.finalPayable != null

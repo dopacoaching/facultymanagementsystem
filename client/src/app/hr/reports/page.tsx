@@ -14,7 +14,7 @@ import { time12 } from '@/lib/utils/time12'
 import { useToast } from '@/components/ui/Toast'
 import { Icon } from '@/components/ui/Icon'
 import s from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { FlagIcon, fmtDay, monthRange } from '@/components/hr/reports/reportShared'
 import { useActiveFaculty } from '@/hooks/useActiveFaculty'
 import {
@@ -345,7 +345,7 @@ export default function EntriesReportPage() {
   const toast = useToast()
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo]     = useState(toLocalISO(now))
+  const [to, setTo]     = useState(todayLocal())
   const [report, setReport]   = useState<EntriesReport | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
@@ -435,7 +435,7 @@ export default function EntriesReportPage() {
   /** One click: the last 30 days up to today, every joint class (IG and repeaters), campus-wise, all faculty and campuses. */
   function showJointLastMonth() {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)
-    setFrom(toLocalISO(start)); setTo(toLocalISO(now))
+    setFrom(toLocalISO(start)); setTo(todayLocal())
     setView('classes'); setGroup('campus'); setKind('ALL')
     setJointFilter('JOINT')
     setEnteredBy('')
@@ -685,7 +685,7 @@ export default function EntriesReportPage() {
           </div>
           <div className={`form-group ${s.field}`}>
             <label className="label" htmlFor="er-month">Month</label>
-            <input id="er-month" type="month" className="input" max={toLocalISO(now).slice(0, 7)}
+            <input id="er-month" type="month" className="input" max={todayLocal().slice(0, 7)}
               value={from.slice(0, 7) === to.slice(0, 7) ? from.slice(0, 7) : ''}
               onChange={(e) => pickMonth(e.target.value)} />
           </div>

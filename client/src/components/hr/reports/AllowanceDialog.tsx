@@ -4,7 +4,7 @@ import { listAllowances, saveAllowance, type AllowanceRow } from '@/services/ent
 import { Modal } from '@/components/ui/Modal'
 import { ErrorAlert } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { fmtDay } from './reportShared'
 import s from './Reports.module.css'
 
@@ -53,7 +53,7 @@ function monthLabel(ym: string): string {
 export function AllowanceDialog({ editing, faculty, defaultDate, accessToken, onClose, onSaved }: AllowanceDialogProps) {
   const uid = useId()
   const toast = useToast()
-  const today = toLocalISO(new Date())
+  const today = todayLocal()
   const [facultyId, setFacultyId] = useState(editing?.facultyId ?? '')
   const [month, setMonth] = useState((editing?.date ?? (defaultDate > today ? today : defaultDate)).slice(0, 7))
   const [picked, setPicked] = useState<Set<string>>(() => new Set(editing ? [editing.date] : []))

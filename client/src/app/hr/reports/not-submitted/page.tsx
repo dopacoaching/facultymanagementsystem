@@ -7,7 +7,7 @@ import { ErrorAlert, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { Icon } from '@/components/ui/Icon'
 import rs from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { FlagIcon, fmtDay, isSunday, monthRange } from '@/components/hr/reports/reportShared'
 
 /** Past days where a campus pushed no entry and did not mark "No Class". */
@@ -15,7 +15,7 @@ export default function NotSubmittedPage() {
   const { accessToken } = useAppSelector((s) => s.auth)
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo]     = useState(toLocalISO(now))
+  const [to, setTo]     = useState(todayLocal())
   const [report, setReport]   = useState<EntriesReport | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
@@ -103,7 +103,7 @@ export default function NotSubmittedPage() {
         <div className={rs.filterRow}>
           <div className={`form-group ${rs.field}`}>
             <label className="label" htmlFor="ns-month">Month</label>
-            <input id="ns-month" type="month" className="input" max={toLocalISO(now).slice(0, 7)}
+            <input id="ns-month" type="month" className="input" max={todayLocal().slice(0, 7)}
               value={from.slice(0, 7) === to.slice(0, 7) ? from.slice(0, 7) : ''}
               onChange={(e) => pickMonth(e.target.value)} />
           </div>

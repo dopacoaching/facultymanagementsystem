@@ -5,7 +5,7 @@ import { getFacultyHoursBySubject, type SubjectHoursRanking } from '@/services/s
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import rs from '@/components/hr/reports/Reports.module.css'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 
 const TYPE_BADGE: Record<string, string> = {
   PERMANENT:   'badge-green',
@@ -81,7 +81,7 @@ export default function FacultyHoursBySubjectPage() {
   const [subjects, setSubjects] = useState<SubjectHoursRanking[]>([])
   const now = new Date()
   const [from, setFrom] = useState(toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1)))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 

@@ -23,9 +23,29 @@ export function defaultHistoryFrom(now: Date = new Date()): string {
   return toLocalISO(weekAgo < monthStart ? weekAgo : monthStart)
 }
 
-/** Today's date as YYYY-MM-DD in the user's local timezone. */
+/** Every campus is in India: calendar days are India days, whatever time zone a device is set to.
+ *  (A phone left on a US time zone otherwise shows each stored date a day early.) */
+export const APP_TIME_ZONE = 'Asia/Kolkata'
+
+/** YYYY-MM-DD of an instant (a Date or a stored ISO string) in India time. */
+export function indiaDay(v: Date | string): string {
+  // en-CA formats as YYYY-MM-DD.
+  return new Date(v).toLocaleDateString('en-CA', { timeZone: APP_TIME_ZONE })
+}
+
+/** Today's date as YYYY-MM-DD in India time — the same on every device. */
 export function todayLocal(): string {
-  return toLocalISO(new Date())
+  return indiaDay(new Date())
+}
+
+/** A stored session / No Class date as its calendar day (YYYY-MM-DD), the same on every device. */
+export const sessionDay = (v: string | Date): string => indiaDay(v)
+
+/** Shows a stored session date, e.g. "16 Dec 2026" (or "16 Dec"), the same on every device. */
+export function fmtSessionDate(v: string | Date, withYear = true): string {
+  return new Date(v).toLocaleDateString('en-IN', {
+    day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' as const } : {}), timeZone: APP_TIME_ZONE,
+  })
 }
 
 /** Add n days to a YYYY-MM-DD string (parsed at local noon to dodge DST/offset edges). */

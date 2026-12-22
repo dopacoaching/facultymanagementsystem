@@ -5,7 +5,7 @@ import { apiFetch } from '@/services/api'
 import { ErrorAlert, EmptyState, SkeletonTable } from '@/components/ui/Skeleton'
 import { DateRangeFilter } from '@/components/common/DateRangeFilter'
 import { fmtDay } from '@/components/hr/reports/reportShared'
-import { toLocalISO, defaultHistoryFrom } from '@/utils/date'
+import { defaultHistoryFrom, todayLocal } from '@/utils/date'
 import { EditOwnEntry } from '@/components/coordinator/EditOwnEntry'
 import { editWindowRemainingMs, formatTimeLeft } from '@/lib/utils/teacherEdit'
 import type { Session } from '@/types'
@@ -34,7 +34,7 @@ export function JointHistory({ endpoint, subject, save }: {
   const { accessToken } = useAppSelector((s) => s.auth)
   const now = new Date()
   const [from, setFrom] = useState(defaultHistoryFrom(now))
-  const [to, setTo] = useState(toLocalISO(now))
+  const [to, setTo] = useState(todayLocal())
   const [rows, setRows] = useState<JointHistoryRow[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')

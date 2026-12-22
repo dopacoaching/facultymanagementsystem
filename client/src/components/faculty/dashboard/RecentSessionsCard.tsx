@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/ui/Skeleton'
 import { Icon } from '@/components/ui/Icon'
 import { STATUS_BADGE } from './types'
 import s from '../Portal.module.css'
+import { fmtSessionDate } from '@/utils/date'
 
 interface RecentSessionsCardProps {
   sessions: Session[]
@@ -44,7 +45,7 @@ export function RecentSessionsCard({ sessions }: RecentSessionsCardProps) {
                   <td data-label="Subject" className={s.strong}>{sess.subject}</td>
                   <td data-label="Chapter" className={s.chapter}>{sess.chapter}</td>
                   <td data-label="Date" className={`${s.muted} ${s.nowrap}`}>
-                    {new Date(sess.sessionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {fmtSessionDate(sess.sessionDate)}
                   </td>
                   <td data-label="Hrs" className="num">{sess.durationHours}h</td>
                   <td data-label="Status">

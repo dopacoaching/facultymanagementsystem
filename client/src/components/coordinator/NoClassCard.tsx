@@ -6,7 +6,7 @@ import { FormField } from '@/components/ui/FormField'
 import { ErrorAlert } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { Icon } from '@/components/ui/Icon'
-import { addDays, toLocalISO, todayLocal } from '@/utils/date'
+import { addDays, todayLocal, sessionDay } from '@/utils/date'
 import { CheckRow } from './EntryParts'
 import s from './Entry.module.css'
 
@@ -157,7 +157,7 @@ export function NoClassCard({ accessToken, teachers, batches = [], staffCampus }
           <ul className={s.noClassList} aria-label="Recent No Class days">
             {recentDays.map((n) => (
               <li key={n._id} className={s.noClassItem}>
-                <span className={s.noClassDay}>{fmtDay(n.day ?? toLocalISO(new Date(n.date)))}</span>
+                <span className={s.noClassDay}>{fmtDay(n.day ?? sessionDay(n.date))}</span>
                 {n.batchIds?.length ? (
                   <span className="badge badge-gray">{n.batchIds.map((id) => batches.find((b) => b._id === id)?.name ?? 'Batch').join(', ')}</span>
                 ) : null}

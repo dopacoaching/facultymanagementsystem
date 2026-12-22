@@ -6,6 +6,7 @@ import { ENTRY_TYPES, ENTRY_TYPE_LABELS, usesFullBreak, type EntryType } from '@
 import { BatchPicker } from './BatchPicker'
 import { ChapterChips } from '@/components/coordinator/log-session/ChapterChips'
 import { BreakRows, breaksFromMinutes, type BreaksInput } from '@/components/coordinator/log-session'
+import { sessionDay } from '@/utils/date'
 
 export interface EditClassSessionForm {
   facultyId: string
@@ -46,7 +47,7 @@ export function formFromSession(s: Session): EditClassSessionForm {
     endTime:       s.endTime ?? '',
     // 0 / absent ⇒ Nil row; the manager re-confirms any real value here.
     breaks:        breaksFromMinutes(s.breakMinutes, s.lunchBreakMinutes, s.afternoonBreakMinutes),
-    sessionDate:   s.sessionDate.slice(0, 10),
+    sessionDate:   sessionDay(s.sessionDate),
   }
 }
 

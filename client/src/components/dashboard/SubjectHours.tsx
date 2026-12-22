@@ -4,7 +4,7 @@ import { useAppSelector } from '@/store/hooks'
 import { getEntriesReport, type EntriesReport } from '@/services/entries.service'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { ErrorAlert, EmptyState, SkeletonCard } from '@/components/ui/Skeleton'
-import { toLocalISO } from '@/utils/date'
+import { toLocalISO, todayLocal } from '@/utils/date'
 import { Icon } from '@/components/ui/Icon'
 import css from './Dashboard.module.css'
 
@@ -43,7 +43,7 @@ function shiftMonth(month: string, n: number): string {
  */
 export function SubjectHours() {
   const { accessToken } = useAppSelector((s) => s.auth)
-  const thisMonth = toLocalISO(new Date()).slice(0, 7)
+  const thisMonth = todayLocal().slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
   const valid = /^\d{4}-\d{2}$/.test(month) && month <= thisMonth
 

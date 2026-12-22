@@ -8,14 +8,14 @@ import { ErrorAlert } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { Icon } from '@/components/ui/Icon'
 import { editWindowRemainingMs, formatTimeLeft } from '@/lib/utils/teacherEdit'
-import { toLocalISO, todayLocal } from '@/utils/date'
+import { todayLocal, sessionDay } from '@/utils/date'
 import { CheckRow } from './EntryParts'
 import { FIXED_REASONS, OTHER } from './NoClassCard'
 import s from './Entry.module.css'
 
 type Batch = { _id: string; name: string }
 
-const dayOf = (n: NoClassDoc) => n.day ?? toLocalISO(new Date(n.date))
+const dayOf = (n: NoClassDoc) => n.day ?? sessionDay(n.date)
 function fmtDay(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
