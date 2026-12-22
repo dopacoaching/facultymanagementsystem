@@ -82,7 +82,9 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
   // Campuses with several batches may run one class for more than one of them at once.
   const multiBatch = needsBatch && campusBatches.length > 1
 
-  const [form,   setForm]   = useState<FormState>(EMPTY_FORM())
+  // The date starts empty: the teacher must pick the day the class was taught. A pre-filled "today"
+  // was often left as is for yesterday's class, saving it a day late.
+  const [form,   setForm]   = useState<FormState>(() => ({ ...EMPTY_FORM(), sessionDate: '' }))
   const [saving, setSaving] = useState(false)
   /** Field-level guidance — the user must fix something. Not retryable. */
   const [validationError, setValidationError] = useState('')
@@ -135,7 +137,8 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
       if (key === 'subject' && prev.subject !== value) updated.chapters = []
       if (key === 'month') {
         // Keep the date if it is still in the new month; otherwise land on a day that can be picked.
-        updated.sessionDate = dateForMonth(prev.sessionDate, value as string)
+        // A date not picked yet stays empty.
+        updated.sessionDate = prev.sessionDate ? dateForMonth(prev.sessionDate, value as string) : ''
       }
       return updated
     })
@@ -149,7 +152,7 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
     if (!form.facultyId)           return 'Select the faculty who took the session'
     if (needsSessionCategory && !form.sessionCategory) return 'Select whether this was a Class or Doubt Clearance session'
     if (!isMonthValue(form.month)) return 'Select a valid month & year'
-    if (!form.sessionDate)         return 'Select the date'
+    if (!form.sessionDate)         return 'Select the date the class was taught'
     if (form.sessionDate < dateBounds.min || form.sessionDate > dateBounds.max) {
       return 'The date must be inside the selected month, and not in the future'
     }
@@ -230,15 +233,16 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
     }
   }
 
-  function resetForm() {
-    // Keep the month — teachers usually push several sessions for the same month.
-    setForm((prev) => ({ ...EMPTY_FORM(), month: prev.month, sessionDate: prev.sessionDate }))
+  /** Clear: keep the month, empty everything else, including the date. "Push another session" keeps the
+   *  date just used too — teachers usually push several sessions for the same day. */
+  function resetForm(keepDate = false) {
+    setForm((prev) => ({ ...EMPTY_FORM(), month: prev.month, sessionDate: keepDate ? prev.sessionDate : '' }))
     setValidationError('')
     setSubmitError('')
   }
 
   function startAnother() {
-    resetForm()
+    resetForm(true)
     setSavedFor(null)
   }
 
@@ -321,7 +325,7 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
                     onChange={(e) => setField('month', e.target.value)}
                   />
                 </FormField>
-                <FormField label="Date" htmlFor="pb-date" required>
+                <FormField label="Date" htmlFor="pb-date" required hint="The day the class was taught">
                   <input
                     id="pb-date"
                     type="date"
@@ -556,7 +560,7 @@ export function PushBoard({ staff = false }: { staff?: boolean }) {
             </StepCard>
 
             <div className={s.actions}>
-              <button type="button" className="btn btn-ghost" onClick={resetForm} disabled={saving}>
+              <button type="button" className="btn btn-ghost" onClick={() => resetForm()} disabled={saving}>
                 Clear
               </button>
               <button type="submit" className="btn btn-primary btn-lg" disabled={saving}>
